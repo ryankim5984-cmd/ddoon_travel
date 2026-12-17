@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#f3efe7" />
   <title>뚠커플의 여행 아카이브</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,7 +69,7 @@
     .btn.danger{color:var(--danger)}
     .btn.small{padding:7px 9px;border-radius:9px;font-size:12px}
     .trip-hero{background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
-    .trip-hero:after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;right:-90px;top:-110px;background:radial-gradient(circle,var(--panel-2),transparent 68%)}
+    .trip-hero:after{pointer-events:none;content:"";position:absolute;width:240px;height:240px;border-radius:50%;right:-90px;top:-110px;background:radial-gradient(circle,var(--panel-2),transparent 68%)}
     .trip-kicker{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--accent);text-transform:uppercase}
     .trip-title-row{display:flex;align-items:flex-start;gap:14px;position:relative;z-index:1}
     .trip-title{font-family:"Nanum Gothic","Noto Sans KR",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:40px;line-height:1.05;margin:6px 0 10px;letter-spacing:-1px}
@@ -213,12 +213,105 @@
     }
     @media(max-width:680px){
       .home-view{padding:20px 14px 56px}.home-header{margin-bottom:42px}.home-intro h1{font-size:40px}.trip-grid{grid-template-columns:1fr}
-      .content{padding-left:12px;padding-right:12px}.brand{font-size:21px}.brand small{display:none}.header-actions .btn:not(.primary):not(.account-btn){display:none}.sync-pill{display:none}
+      .content{padding-left:12px;padding-right:12px}.brand{font-size:21px}
       .trip-hero{padding:18px;border-radius:20px}.trip-title-row{display:block}.trip-select{margin:8px 0 0;width:100%;max-width:none}.trip-title{font-size:30px}.summary-row{grid-template-columns:1fr 1fr}.summary-row .summary:last-child{grid-column:1/-1}
       .section-toolbar{flex-wrap:wrap;gap:8px}.section-toolbar .spacer{display:none}.section-toolbar h2{flex:1 0 100%}.section-toolbar .btn{margin-left:0}.item-card{grid-template-columns:38px minmax(0,1fr) max-content;align-items:center}.item-actions{grid-column:auto;grid-row:auto;align-self:center;justify-self:end;justify-items:end;max-width:none;width:auto}.item-action-row{justify-content:flex-end}.item-photo-thumb{width:112px}
       .photo-grid{grid-template-columns:repeat(2,1fr)}.tool-grid{grid-template-columns:1fr}.auth-card{padding:22px}.expense-row{grid-template-columns:78px minmax(0,1fr) auto}.expense-row .btn{grid-column:2/-1;justify-self:start}.expense-amount{font-size:13px}.totals{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}
-      .modal-backdrop{padding:8px}.modal{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:90vh;max-height:90dvh;padding:18px 14px}.modal h3{font-size:26px}.field input,.field select,.field textarea{font-size:16px}.place-search-wrap{padding:10px;overflow:visible}#placeAutocompleteHost{width:100%!important;max-width:100%!important;min-width:0!important}.place-text-search{grid-template-columns:minmax(0,1fr) auto}.place-text-search input{font-size:16px}.place-search-results{max-height:280px}.quick-add-bar{width:calc(100vw - 24px);max-width:420px;bottom:calc(10px + env(safe-area-inset-bottom));padding:7px}.quick-add-bar .btn{flex:1;min-width:0}.item-actions .btn{padding:8px 10px}.item-actions .item-action-row{white-space:nowrap}
+      .modal-backdrop{padding:8px}.modal{padding:14px}.modal h3{font-size:26px}.field input,.field select,.field textarea{font-size:16px}.place-search-wrap{padding:10px;overflow:visible}#placeAutocompleteHost{width:100%!important;max-width:100%!important;min-width:0!important}.place-text-search{grid-template-columns:minmax(0,1fr) auto}.place-text-search input{font-size:16px}.place-search-results{max-height:280px}.quick-add-bar{width:calc(100vw - 24px);max-width:420px;bottom:calc(10px + env(safe-area-inset-bottom));padding:7px}.quick-add-bar .btn{flex:1;min-width:0}.item-actions .btn{padding:8px 10px}.item-actions .item-action-row{white-space:nowrap}
     }
+  :root{--view-height:100vh;--view-height:100dvh;--view-top:0px}
+
+    html:has(.modal-backdrop.open),html:has(.auth-gate:not(.hidden)){overflow:hidden}
+    .auth-gate,.modal-backdrop{top:var(--view-top);bottom:auto;height:var(--view-height);overflow:auto;overscroll-behavior:contain}
+    .auth-card{margin:auto;min-width:0}
+    .modal-backdrop{padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}
+    .modal,.edit-form{display:flex;flex-direction:column;min-height:0}
+    .modal{max-height:100%;min-width:0;overflow:hidden;overflow-wrap:anywhere}
+    .modal>h3,.modal-actions,.gallery-head,.gallery-foot{flex:none}
+    .modal-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;padding:2px;scroll-padding:12px}
+    .modal-actions,.gallery-foot,.section-toolbar{flex-wrap:wrap}
+    .modal-actions{margin-top:10px}
+    .modal-actions .btn,.gallery-modal .btn,.modal .inline-row .btn,.field input,.field select{min-height:44px}
+    .modal .inline-row input,.modal input,.modal select,.modal textarea,.home-search,.trip-select,.map-filter{font-size:16px;max-width:100%}
+    .gallery-stage{min-height:0;max-height:none}
+    .gallery-stage img{min-width:0;max-height:calc(var(--view-height) - 188px)}
+    .gallery-head .btn{flex:none}
+    .gallery-head h3{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+    .gallery-foot{gap:6px}
+    .gallery-nav button{width:44px;height:44px}
+    .toast{bottom:calc(94px + env(safe-area-inset-bottom));z-index:1100;max-width:94vw;width:max-content;overflow-wrap:anywhere}
+    .home-header,.content header{flex-wrap:wrap}
+    .header-actions,.home-actions{max-width:100%}
+    .account-btn{min-width:0;max-width:100%;overflow-wrap:anywhere}
+    .summary strong{white-space:normal;overflow-wrap:anywhere}
+    .content,.home-inner,.trip-title-row>*,.item-card>*,.item-action-row,.expense-row>*{min-width:0;overflow-wrap:anywhere}
+    .map-placeholder{overflow:auto;padding:68px 12px 54px}
+    .map-filter{min-width:0;max-width:65%;min-height:44px}
+    .map-legend{flex:none}
+    .move-actions{display:none}
+    .move-actions .btn{min-width:44px;min-height:44px;font-size:18px}
+    .move-actions .btn:disabled{opacity:.35;cursor:default}
+    .item-card:only-child .move-actions{display:none}
+    @media(any-pointer:coarse),(max-width:1050px){
+      .move-actions{display:flex}
+      .btn,.tab,.day-pill,.photo-actions button{min-height:44px}
+      .item-action-row .btn,.photo-actions button{display:inline-flex;align-items:center;justify-content:center;min-width:44px}
+      .summary-row,.timeline,.itinerary-list,.expense-list,.day-group{min-width:0}
+      .timeline,.itinerary-list,.expense-list,.day-group{grid-template-columns:minmax(0,1fr)}
+    }
+    @media(max-width:1050px){
+      :root{--map-height:32vh;--map-height:32svh}
+      .map-shell{height:var(--map-height)}
+      .content{padding-top:calc(var(--map-height) + 10px);padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+      html{scroll-padding-block:calc(var(--map-height) + 8px) 90px}
+      .quick-add-bar{bottom:calc(10px + env(safe-area-inset-bottom))}
+      .map-controls{top:7px;left:8px;right:8px}
+      .map-debug{right:8px;bottom:8px}
+    }
+    @media(max-width:680px){
+      .home-header,.content header{gap:12px;margin-bottom:24px}
+      .home-brand,.brand{font-size:clamp(19px,6vw,26px)}
+      .home-actions,.header-actions{margin:0;width:100%;gap:6px;justify-content:flex-start}
+      .home-actions .sync-pill{margin-right:auto}
+      .header-actions .sync-pill{margin-right:auto}
+      .header-actions .btn,.home-actions .btn{padding:9px 10px;font-size:14px}
+      .home-intro h1{font-size:clamp(26px,8.6vw,36px);line-height:1.22;word-break:keep-all}
+      .trip-select{min-width:0}
+      .item-card{grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;padding:12px}
+      .item-actions{grid-column:1/-1;width:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+      .item-action-row{width:auto;gap:4px}
+      .item-actions .btn{padding:7px}
+      .move-actions{margin-right:auto}
+      .expense-row{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+      .expense-date{grid-column:1/-1}
+      .expense-amount{grid-column:1;text-align:left}
+      .expense-row .btn{grid-column:2;grid-row:2/4}
+      .expense-desc{grid-column:1}
+      .section-toolbar .btn{flex:1 0 40%}
+      .map-placeholder-card{padding:14px}
+      .map-placeholder-card h2{font-size:18px}
+      .map-placeholder-card p{font-size:13px}
+      .modal h3{font-size:21px;margin-bottom:10px}
+      .gallery-foot{padding:6px 0 0}
+    }
+    .compact-height .modal-backdrop{padding-block:4px}
+    .compact-height .modal{padding:7px 12px}
+    .compact-height .modal h3{font-size:18px;margin:0 0 4px}
+    .compact-height .modal-actions{margin-top:4px}
+    .compact-height .gallery-stage img{max-height:max(90px,calc(var(--view-height) - 144px))}
+    @media(max-width:1050px) and (max-height:480px){
+      .quick-add-bar{width:auto;padding:4px;bottom:5px}
+      .quick-add-bar .btn{white-space:nowrap}
+    }
+
+    .inline-row input{min-height:44px;border-radius:10px;border:1px solid var(--line);padding:8px}
+    .map-placeholder:not(.hidden)~.map-debug{display:none}
+    @media(max-width:1050px){
+      #detailView:not(.hidden)~.toast{bottom:auto;top:calc(var(--map-height) - 54px)}
+      body:has(.modal-backdrop.open) #toast{top:calc(var(--view-top) + 8px)}
+    }
+    .modal-backdrop.open~.toast{bottom:auto;top:calc(var(--view-top) + 12px)}
+    @media(max-width:360px){.item-actions{display:grid;grid-template-columns:1fr auto auto}.move-actions{grid-row:1/3;flex-direction:column;gap:4px}.item-action-row:not(.move-actions){grid-column:2/-1}}
   </style>
 </head>
 <body>
@@ -344,7 +437,8 @@
 <div class="modal-backdrop" id="tripModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tripModalTitle">
     <h3 id="tripModalTitle">새 여행</h3>
-    <form id="tripForm">
+    <form id="tripForm" class="edit-form">
+      <div class="modal-scroll">
       <input type="hidden" id="tripId" />
       <div class="form-grid">
         <div class="field full"><label>여행 이름</label><input id="tripName" required placeholder="예: 2026 교토·오사카" /></div>
@@ -352,6 +446,7 @@
         <div class="field"><label>도착일</label><input id="tripEnd" type="date" required /></div>
         <div class="field full"><label>여행지 표시</label><input id="tripDestination" placeholder="예: 일본 · 교토 / 오사카" /></div>
         <div class="field full"><label>메모</label><textarea id="tripNotes" placeholder="여행의 목적이나 기억해둘 내용을 적어두세요."></textarea></div>
+      </div>
       </div>
       <div class="modal-actions"><button type="button" class="btn" data-close="tripModal">취소</button><button class="btn primary" type="submit">저장</button></div>
     </form>
@@ -361,7 +456,8 @@
 <div class="modal-backdrop" id="itemModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
     <h3 id="itemModalTitle">일정 추가</h3>
-    <form id="itemForm">
+    <form id="itemForm" class="edit-form">
+      <div class="modal-scroll">
       <input type="hidden" id="itemId" />
       <div class="form-grid">
         <div class="field"><label>날짜</label><input id="itemDate" type="date" required /></div>
@@ -393,6 +489,7 @@
         <input id="itemLng" type="hidden" />
         <div class="field full"><label>메모</label><textarea id="itemNotes" placeholder="예약시간, 교통편, 입장 방법 등을 기록하세요."></textarea></div>
       </div>
+      </div>
       <div class="modal-actions"><button type="button" class="btn" data-close="itemModal">취소</button><button class="btn primary" type="submit">저장</button></div>
     </form>
   </div>
@@ -401,13 +498,15 @@
 <div class="modal-backdrop" id="memoModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="memoModalTitle">
     <h3 id="memoModalTitle">메모 추가</h3>
-    <form id="memoForm">
+    <form id="memoForm" class="edit-form">
+      <div class="modal-scroll">
       <input type="hidden" id="memoId" />
       <div class="form-grid">
         <div class="field"><label>날짜</label><input id="memoDate" type="date" required /></div>
         <div class="field"><label>시간 (24시간제)</label><input id="memoTime" class="time-24" type="text" maxlength="5" autocomplete="off" placeholder="예: 15:00" /></div>
         <div class="field full"><label>제목 *</label><input id="memoTitle" required placeholder="예: 여권과 입장권 챙기기" /></div>
         <div class="field full"><label>메모</label><textarea id="memoBody" placeholder="일정 사이에 기억해둘 준비물, 약속, 주의사항 등을 적어두세요."></textarea></div>
+      </div>
       </div>
       <div class="modal-actions"><button type="button" class="btn" data-close="memoModal">취소</button><button class="btn primary" type="submit">저장</button></div>
     </form>
@@ -417,7 +516,8 @@
 <div class="modal-backdrop" id="expenseModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
     <h3 id="expenseModalTitle">비용 추가</h3>
-    <form id="expenseForm">
+    <form id="expenseForm" class="edit-form">
+      <div class="modal-scroll">
       <input type="hidden" id="expenseId" />
       <div class="form-grid">
         <div class="field"><label>날짜</label><input id="expenseDate" type="date" required /></div>
@@ -427,6 +527,7 @@
         <div class="field"><label>통화</label><select id="expenseCurrency"><option>KRW</option><option>JPY</option><option>USD</option><option>EUR</option><option>GBP</option><option>CNY</option><option>TWD</option><option>HKD</option><option>THB</option><option>VND</option></select></div>
         <div class="field full"><label>연결 일정</label><select id="expenseItem"><option value="">연결하지 않음</option></select></div>
       </div>
+      </div>
       <div class="modal-actions"><button type="button" class="btn" data-close="expenseModal">취소</button><button class="btn primary" type="submit">저장</button></div>
     </form>
   </div>
@@ -435,12 +536,14 @@
 <div class="modal-backdrop" id="photoModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
     <h3 id="photoModalTitle">일정에 사진 추가</h3>
-    <form id="photoForm">
+    <form id="photoForm" class="edit-form">
+      <div class="modal-scroll">
       <input type="hidden" id="photoItemId" />
       <div class="notice" id="photoTargetInfo">선택한 일정에 사진을 연결합니다. 일정 카드에는 최신 사진부터 최대 5장까지 표시됩니다.</div>
       <div class="form-grid" style="margin-top:12px">
         <div class="field full"><label>사진 선택</label><input id="photoFiles" type="file" accept="image/*" multiple required /></div>
         <div class="field full"><label>메모</label><input id="photoCaption" placeholder="선택한 사진에 같은 메모를 붙입니다. (선택)" /></div>
+      </div>
       </div>
       <div class="modal-actions"><button type="button" class="btn" data-close="photoModal">취소</button><button class="btn primary" type="submit">압축 후 저장</button></div>
     </form>
@@ -453,11 +556,12 @@
       <h3 id="galleryTitle">사진</h3><div class="spacer"></div>
       <button type="button" class="btn small" data-close="galleryModal">닫기</button>
     </div>
-    <div class="gallery-stage">
+    <div class="modal-scroll"><div class="gallery-stage">
       <img id="galleryImage" alt="여행 사진" />
       <div class="gallery-nav"><button type="button" id="galleryPrev" aria-label="이전 사진">‹</button><button type="button" id="galleryNext" aria-label="다음 사진">›</button></div>
     </div>
     <div class="gallery-description" id="galleryCaption"></div>
+    </div>
     <div class="gallery-foot">
       <strong id="galleryCounter">1 / 1</strong><div class="spacer"></div>
       <button type="button" class="btn small" id="galleryEditCaption">메모 수정</button>
@@ -470,6 +574,7 @@
 <div class="modal-backdrop" id="authModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <h3 id="authModalTitle">로그인</h3>
+    <div class="modal-scroll">
     <div class="local-mode-banner" id="authLocalBanner">Supabase URL과 publishable key를 넣으면 실제 로그인과 클라우드 동기화가 활성화됩니다. 현재는 로컬 모드입니다.</div>
     <form id="authForm">
       <div class="form-grid">
@@ -481,6 +586,7 @@
     <div class="auth-divider">또는</div>
     <div class="inline-row"><button type="button" class="btn" id="authGoogleBtn">Google로 로그인</button><button type="button" class="btn ghost" id="authResetBtn">비밀번호 재설정</button></div>
     <div id="passwordRecoveryBox" class="hidden" style="margin-top:14px"><div class="notice">재설정 링크로 돌아왔습니다. 새 비밀번호를 입력하세요.</div><div class="field" style="margin-top:10px"><label>새 비밀번호</label><input id="authNewPassword" type="password" minlength="6"></div><div class="modal-actions"><button type="button" class="btn primary" id="authUpdatePasswordBtn">새 비밀번호 저장</button></div></div>
+    </div>
     <div class="modal-actions"><button type="button" class="btn" data-close="authModal">닫기</button></div>
   </div>
 </div>
@@ -488,20 +594,22 @@
 <div class="modal-backdrop" id="accountModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
     <h3 id="accountModalTitle">계정 · 동기화</h3>
+    <div class="modal-scroll">
     <div class="account-panel">
       <div class="account-box"><small>로그인 계정</small><strong id="accountEmail">로컬 모드</strong></div>
       <div class="account-box"><small>동기화 상태</small><strong id="accountSyncText">로컬 저장</strong><div class="cloud-note" id="accountSyncDetail">현재 데이터는 이 브라우저에 저장됩니다.</div></div>
       <div class="account-box" id="spaceBox"><small>함께 쓰는 아카이브</small><strong id="spaceName">연결 안 됨</strong><div class="inline-row" style="margin-top:9px"><input id="inviteCodeDisplay" readonly placeholder="초대코드"><button class="btn small" id="copyInviteBtn" type="button">복사</button></div><div class="cloud-note">배우자가 별도 계정으로 로그인한 뒤 이 코드를 입력하면 같은 여행 기록을 함께 사용할 수 있습니다.</div></div>
       <div class="account-box"><small>초대코드로 참여</small><div class="inline-row"><input id="joinCodeInput" maxlength="16" placeholder="초대코드 입력"><button class="btn" id="joinSpaceBtn" type="button">참여</button></div></div>
       <div class="inline-row"><button class="btn" id="pushLocalBtn" type="button">로컬 기록 업로드</button><button class="btn" id="pullCloudBtn" type="button">클라우드 새로고침</button><button class="btn danger" id="logoutBtn" type="button">로그아웃</button></div>
-      <div class="modal-actions"><button class="btn" type="button" data-close="accountModal">닫기</button></div>
-    </div>
+    </div></div>
+    <div class="modal-actions"><button class="btn" type="button" data-close="accountModal">닫기</button></div>
   </div>
 </div>
 
 <div class="modal-backdrop" id="toolsModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="toolsModalTitle">
     <h3 id="toolsModalTitle">여행 도구</h3>
+    <div class="modal-scroll">
     <div class="tool-grid">
       <button class="tool-card" id="toolBackupBtn" type="button"><strong>JSON 백업</strong><span>여행·일정·경비 데이터를 파일로 저장합니다.</span></button>
       <button class="tool-card" id="toolRestoreBtn" type="button"><strong>백업 복원</strong><span>기존 JSON 백업을 다시 불러옵니다.</span></button>
@@ -509,6 +617,7 @@
       <button class="tool-card" id="toolExpenseCsvBtn" type="button"><strong>경비 CSV</strong><span>현재 여행 경비를 CSV로 저장합니다.</span></button>
       <button class="tool-card" id="duplicateTripBtn" type="button"><strong>여행 복제</strong><span>일정·경비 구조를 복사합니다. 사진은 복사하지 않습니다.</span></button>
       <button class="tool-card danger" id="deleteTripBtn" type="button"><strong>여행 전체 삭제</strong><span>현재 여행의 일정·사진·경비를 모두 삭제합니다.</span></button>
+    </div>
     </div>
     <div class="modal-actions"><button class="btn" type="button" data-close="toolsModal">닫기</button></div>
   </div>
@@ -633,7 +742,28 @@
     el.value=normalized; return normalized;
   }
 
-  function openModal(id){ $('#'+id).classList.add('open'); }
+  // Mobile keyboards can resize only the visual viewport.
+  if (window.visualViewport) {
+    const viewport = window.visualViewport;
+    const updateViewport = () => {
+      if (Math.abs(viewport.scale - 1) > 0.01) return;
+      const root = document.documentElement;
+      root.style.setProperty('--view-height', viewport.height + 'px');
+      root.style.setProperty('--view-top', viewport.offsetTop + 'px');
+      root.classList.toggle('compact-height', viewport.height < 500);
+    };
+    viewport.addEventListener('resize', updateViewport);
+    viewport.addEventListener('scroll', updateViewport);
+    updateViewport();
+  }
+
+  function openModal(id){
+    const layer=$('#'+id);
+    layer.classList.add('open');
+    layer.querySelector('.modal').scrollTop=0;
+    const body=layer.querySelector('.modal-scroll');
+    if(body)body.scrollTop=0;
+  }
   function closeModal(id){ $('#'+id).classList.remove('open'); }
   function hasValidCoords(item){
     if(!item || item.lat === null || item.lng === null || item.lat === '' || item.lng === '' || item.lat === undefined || item.lng === undefined) return false;
@@ -889,7 +1019,11 @@
           <h3 class="item-title">${escapeHtml(i.customName||'메모')}</h3>
           ${i.notes?`<div class="item-notes">${escapeHtml(i.notes)}</div>`:''}
         </div>
-        <div class="item-actions"><div class="item-action-row">
+        <div class="item-actions">
+          <div class="item-action-row move-actions">
+            <button class="btn small" type="button" data-move="-1" aria-label="위로 이동">↑</button>
+            <button class="btn small" type="button" data-move="1" aria-label="아래로 이동">↓</button>
+          </div><div class="item-action-row">
           <button class="btn small edit-memo" type="button">수정</button>
           <button class="btn small danger delete-item" type="button">삭제</button>
         </div></div>
@@ -911,6 +1045,10 @@
         ${photoBlock}
       </div>
       <div class="item-actions">
+          <div class="item-action-row move-actions">
+            <button class="btn small" type="button" data-move="-1" aria-label="위로 이동">↑</button>
+            <button class="btn small" type="button" data-move="1" aria-label="아래로 이동">↓</button>
+          </div>
         <div class="item-action-row">
           <button class="btn small edit-item" type="button">수정</button>
           <button class="btn small danger delete-item" type="button">삭제</button>
@@ -932,6 +1070,17 @@
       card.querySelector('.delete-item')?.addEventListener('click',()=>deleteItem(card.dataset.itemId));
       card.querySelector('.add-item-photo')?.addEventListener('click',()=>openPhotoForItem(card.dataset.itemId));
       card.querySelectorAll('.open-item-gallery').forEach(galleryBtn=>galleryBtn.onclick=()=>openGalleryForItem(card.dataset.itemId,galleryBtn.dataset.thumbPhoto||''));
+      card.querySelectorAll('[data-move]').forEach(button=>{
+        const up=button.dataset.move==='-1';
+        const neighbor=()=>up?card.previousElementSibling:card.nextElementSibling;
+        button.disabled=!neighbor();
+        button.onclick=()=>{
+          const sibling=neighbor();
+          if(!sibling)return;
+          if(up)sibling.before(card);else sibling.after(card);
+          persistOrder(card.dataset.date);
+        };
+      });
       card.addEventListener('dragstart',e=>{if(e.target.closest('button,a')){e.preventDefault();return;}dragged=card;card.classList.add('dragging')});
       card.addEventListener('dragend',()=>{card.classList.remove('dragging');dragged=null;persistOrder(card.dataset.date)});
     });
