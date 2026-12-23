@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>뚠커플 · Google 장소 검색</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8fe;color:#162843;font-family:Arial,"Malgun Gothic",sans-serif;letter-spacing:-.04em}main{margin:auto;width:min(100%,1040px);padding:18px}header,form,.bar{display:flex;align-items:center;gap:10px}header{margin-bottom:18px}header b{font-size:19px;color:#1854d3}h1{font-size:17px;margin:0;border-left:1px solid #c3cfe3;padding-left:12px}input,button{border-radius:11px;font:inherit;border:1px solid #d6e0ef;background:white;padding:12px;color:inherit}input{width:100%;min-width:0}button{cursor:pointer;white-space:nowrap;font-weight:bold}button:hover{background:#eef4ff}.primary{color:white;border:0;background:#225be1;padding:13px 20px}.primary:hover{background:#1647bd}button:disabled{opacity:.55}.surface{display:grid;grid-template-columns:1fr 1fr;gap:12px}#map,#results{height:clamp(280px,55dvh,610px);background:white;border-radius:15px;overflow:auto;border:1px solid #dbe4f3}#results:empty{display:none}.surface:has(#results:empty){grid-template-columns:1fr}#status,small{color:#526685;font-size:14px;line-height:1.55}#status{margin:10px 2px}#results button{display:flex;text-align:left;border:0;border-radius:0;width:100%;border-bottom:1px solid #e6ebf4;white-space:normal;gap:10px;line-height:1.5}#results button[aria-pressed=true]{background:#e7efff;color:#184cbe}#results b{background:#205bde;color:white;font-size:13px;min-width:24px;height:24px;text-align:center;line-height:24px;border-radius:14px}small{display:block;font-weight:400;overflow-wrap:anywhere}#pick{position:sticky;bottom:6px;margin-top:12px;padding:15px;border:1px solid #d6e0ef;background:white;border-radius:15px;box-shadow:0 5px 12px #223d6814;flex-wrap:wrap}#detail{flex:1;min-width:175px}a{color:#225be1;text-decoration:none;font-size:14px}#pick[hidden]{display:none}.bar{justify-content:end}#detail strong{display:block;margin-bottom:6px}#detail a{display:inline-block;margin-top:6px}#map{overflow:hidden}#manual{width:100%;font-size:13px}footer{font-size:13px;color:#526685;margin-top:12px}
+@media(max-width:700px){main{padding:12px}.surface{display:flex;flex-direction:column}#map{height:34dvh}#results{height:29dvh}#pick{padding:11px}header{margin-bottom:13px}.primary{padding:12px 14px}}
+</style></head>
+<body><main><header><b>뚠커플</b><h1>Google 장소 검색</h1></header>
+<form><input type="search" placeholder="장소명이나 주소를 입력하세요" aria-label="장소명" required maxlength="200" autofocus><button class="primary" disabled>검색</button></form>
+<div role="status" id="status">Google 지도 연결 중…</div>
+<div class="surface"><div id="map"><iframe title="Google 지도" style="width:100%;height:100%;border:0" src="https://maps.google.com/maps?hl=ko&amp;ll=37.5665,126.978&amp;z=11&amp;output=embed"></iframe></div><div id="results"></div></div>
+<div class="bar" id="pick" hidden><div id="detail"></div><button id="copy">복사</button><button id="choose" class="primary">선택</button><input id="manual" readonly hidden></div>
+<footer>Google Maps</footer></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),input=document.querySelector('form input'),submit=document.querySelector('form button'),statusText=el('status')
+let map,found=[],current=null,searchPlaces,failed=false
+const options=new URLSearchParams(location.hash.slice(1)),ticket=options.get('ticket')||''
+input.value=(options.get('q')||'').slice(0,200)
+let connected=false
+const send=()=>{if(!connected||!current||!opener)return;opener.postMessage({type:'ddoon-place',ticket,place:current},'*')}
+window.addEventListener('message',event=>{
+if(!opener||event.source!==opener||!ticket||event.data?.ticket!==ticket)return
+if(event.data.type==='ddoon-ready'&&(event.origin==='null'||event.origin===location.origin||event.origin==='http://127.0.0.1:4173')){connected=true;el('choose').textContent='선택해서 적용'}
+if(event.data.type==='ddoon-applied'&&connected)window.close()
+})
+if(ticket&&opener)opener.postMessage({type:'ddoon-picker',ticket},'*')
+function fail(){failed=true;statusText.textContent='Google Maps 연결 실패 · API 키와 허용 도메인을 확인하세요.';submit.disabled=true}
+window.gm_authFailure=fail
+function select(i){
+ current=found[i];let p=current
+ if(!p)return
+ el('pick').hidden=false;el('manual').hidden=true
+ const detail=el('detail'),title=document.createElement('strong'),address=document.createElement('small'),link=document.createElement('a')
+ title.textContent=p.name;address.textContent=p.address;link.textContent='Google 지도에서 열기 ↗';link.target='_blank';link.rel='noopener';link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name)+'&query_place_id='+encodeURIComponent(p.gid)
+ detail.replaceChildren(title,address,link)
+ Array.from(el('results').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)))
+ const frame=document.createElement('iframe')
+ frame.title=p.name;frame.style='width:100%;height:100%;border:0'
+ frame.src='https://maps.google.com/maps?hl=ko&q='+encodeURIComponent(p.lat+','+p.lng)+'&z=17&output=embed'
+ map.replaceChildren(frame)
+}
+async function run(){
+ const textQuery=input.value.trim()
+ if(!textQuery||!map||failed)return
+ submit.disabled=true;statusText.textContent='검색 중…';el('pick').hidden=true;current=null;el('results').replaceChildren();
+ try{
+ const {places}=await searchPlaces.searchByText({textQuery,fields:['displayName','formattedAddress','location','id'],language:'ko-KR',maxResultCount:20})
+ found=places.filter(p=>p.id&&p.location).map(p=>({name:p.displayName||textQuery,address:p.formattedAddress||'',gid:p.id,lat:p.location.lat(),lng:p.location.lng()}))
+ found.forEach((p,i)=>{let b=document.createElement('button'),num=document.createElement('b'),cell=document.createElement('span'),addr=document.createElement('small');num.textContent=i+1;cell.textContent=p.name;addr.textContent=p.address;cell.append(addr);b.append(num,cell);b.onclick=()=>select(i);el('results').append(b)})
+ statusText.textContent=found.length?'검색 결과 '+found.length+'개':'검색 결과 없음 · 도시명을 함께 입력해 보세요.'
+ if(found.length)select(0)
+ }catch(e){statusText.textContent='Google Places 검색 실패 · '+String(e?.code||'연결 설정을 확인해 주세요.')}
+ finally{submit.disabled=failed}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();run()}
+async function copy(){
+ if(!current)return
+ const value='DdoonPlace:'+JSON.stringify(current)
+ try{await navigator.clipboard.writeText(value);statusText.textContent='장소 정보가 복사됐습니다. 여행 일정의 장소 검색창에 붙여 넣으세요.'}
+ catch{el('manual').value=value;el('manual').hidden=false;el('manual').select();statusText.textContent='선택된 장소 정보를 복사하세요.'}
+}
+el('copy').onclick=copy
+el('choose').onclick=()=>{if(connected&&opener&&!opener.closed){send();statusText.textContent='선택한 장소를 전달했습니다.'}else copy()}
+// Reuse the same-site application's initialized Maps SDK. No API key, account or travel data is read.
+async function start(){
+ const app=document.createElement('iframe')
+ app.setAttribute('credentialless','')
+ app.title='뚠커플 지도 모듈'
+ app.hidden=true
+ app.src='./index.html'
+ document.body.append(app)
+ try{
+  for(let retry=0;retry<100;retry++){
+   await new Promise(resolve=>setTimeout(resolve,200))
+   const maps=app.contentWindow?.google?.maps
+   if(!maps?.places?.Place?.searchByText)continue
+   searchPlaces=maps.places.Place
+   map=el('map')
+   submit.disabled=false;statusText.textContent='Google Maps'
+   return
+  }
+  fail()
+ }catch{fail()}
+}
+start()
+</script></body></html>
