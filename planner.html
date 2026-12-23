@@ -216,7 +216,7 @@ if(trips[i].trash){toggleTrash(i);return}
 listMode=false;db=trips[i];days=datesFor(db);home=false;tab=phase(db)===3&&db.album.length?4:0;left=0;scroll=Math.min(240,...db.items.filter(x=>x.d===0&&x.a!==null).map(x=>Math.max(0,x.a*.8-25)));filter=mode=0;scale=db.items.length>50&&innerWidth>900?'3':'auto';showMap=true
 focusDay=db.original&&days.length>1?1:0
 let p=db.places[0];selected=p?.id||0;center=p?[p.lat,p.lng]:[30,30];zoom=p?14:2
-if(db.places.length){let pts=db.places.filter(o=>!/(공항|Airport)/i.test(o.name)),pin=pts[0]||db.places[0];center=[pin.lat,pin.lng];selected=pin.id;zoom=14}
+if(db.places.length){let pts=db.places.filter(o=>!/(공항|Airport)/i.test(o.name)),pin=pts[0]||db.places[0];center=[pin.lat,pin.lng];selected=pin.id;selectedVisit=visits().find(x=>x.pid===pin.id)?.id??null;zoom=14}
 render();window.scrollTo(0,0)
 }
 function goHome(){atlas=false;home=true;tab=-1;render();window.scrollTo(0,0)}
@@ -301,7 +301,7 @@ let list=db.items.filter(x=>x.a!==null&&x.status!==4&&(x.d===i||x.d===i-1&&x.b>1
 for(let [i,x] of list.entries()){if(x.startOnly&&list[i+1])x.e=Math.min(x.e,Math.max(x.s+30,list[i+1].s))}
 let cols=[],group=[],end=-1
 for(let x of list){if(x.s>=end){group=[];cols=[]}x.col=cols.findIndex(t=>t<=x.s);if(x.col<0)x.col=cols.length;end=Math.max(x.e,x.s+30);cols[x.col]=end;end=Math.max(...cols);group.push(x);group.forEach(y=>y.count=cols.length)}
-return '<div class="lane" data-day="${i}">'+Array.from({length:24},(_,h)=>`<button aria-label="${date(i)} ${h}시 추가" class="slot" onclick="edit(-1,${i},${h*60})"></button>`).join('')+list.map(x=>{let h=Math.max(23,(x.e-x.s)*.8-3),label=timeLabel(x);return `<button title="${esc(label+' '+x.title+' '+x.detail)}" data-item="${x.id}" class="event ${h<72?'short':''}" onclick="edit(${x.id})" style="${style(x.cat)};top:${Math.min(1152-h,x.s*.8+1)}px;height:${h}px;left:calc(${100*x.col/x.count}% + 3px);width:calc(${100/x.count}% - 6px)">${h>40?'<small>'+label+'</small>':''}${x.title.includes('→')&&x.cat===0?icon('plane',14):''}${x.pid?'● ':''}${esc(x.title)}<em>${esc(x.detail)}</em><i></i></button>`}).join('')+'</div>'}
+return '<div class="lane" data-day="'+i+'">'+Array.from({length:24},(_,h)=>`<button aria-label="${date(i)} ${h}시 추가" class="slot" onclick="edit(-1,${i},${h*60})"></button>`).join('')+list.map(x=>{let h=Math.max(23,(x.e-x.s)*.8-3),label=timeLabel(x);return `<button title="${esc(label+' '+x.title+' '+x.detail)}" data-item="${x.id}" class="event ${h<72?'short':''}" onclick="edit(${x.id})" style="${style(x.cat)};top:${Math.min(1152-h,x.s*.8+1)}px;height:${h}px;left:calc(${100*x.col/x.count}% + 3px);width:calc(${100/x.count}% - 6px)">${h>40?'<small>'+label+'</small>':''}${x.title.includes('→')&&x.cat===0?icon('plane',14):''}${x.pid?'● ':''}${esc(x.title)}<em>${esc(x.detail)}</em><i></i></button>`}).join('')+'</div>'}
 function ledger(){
 let rows=db.items.filter(x=>!x.sourceOrder&&x.sourceOrder!==0||x.amount!==''||x.number||x.person||x.status||x.docs?.length).sort((a,b)=>a.d-b.d||a.a-b.a)
 let sum=kind=>curr.map(c=>{let t=rows.reduce((s,x)=>s+(x.currency===c&&x.status!==4&&(+x.pay||0)===kind?Math.round(+x.amount*100):0),0);return t?c+' '+(t/100).toLocaleString():''}).filter(Boolean).join(' · ')
@@ -373,7 +373,7 @@ view.innerHTML=albumView()+'<div class="journal">'+db.items.filter(x=>x.status!=
 function review(id){let x=db.items.find(i=>i.id===id);popup(esc(x.title),sel('rating','별점',['평점 없음','★','★★','★★★','★★★★','★★★★★'],+x.rating||0)+'<label>방문 후기<textarea name="review" rows="7">'+esc(x.review)+'</textarea></label>',f=>{Object.assign(x,f);save()})}
 function gestures(g){
 let state,hold,block=false,ghost
-function target(e){let l=document.elementFromPoint(e.clientX,e.clientY)?.closest('.lane');if(!l)return;let t=Math.floor((e.clientY-l.getBoundingClientRect().top)/12)*15;return {d:+l.dataset.day,t:Math.max(0,Math.min(t,1425))}}
+function target(e){let l=document.elementFromPoint(e.clientX,e.clientY)?.closest('.lane');if(!l)return;let d=Number(l.dataset.day);if(!Number.isInteger(d)||d<0||d>=days.length)return;let t=Math.floor((e.clientY-l.getBoundingClientRect().top)/12)*15;return {d,t:Math.max(0,Math.min(t,1425))}}
 function clear(){clearTimeout(hold);ghost?.remove();ghost=null;state=null}
 g.addEventListener('click',e=>{if(block){e.preventDefault();e.stopImmediatePropagation();block=false}},true)
 g.onpointerdown=e=>{
