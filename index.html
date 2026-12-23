@@ -1541,6 +1541,56 @@
     const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(CONFIG.GOOGLE_MAPS_API_KEY)}&libraries=places,marker&v=weekly&loading=async&callback=initGoogleMaps`;s.async=true;s.defer=true;document.head.appendChild(s);
   }
 
+  // Keep the existing sign-in, shared space and legacy view as the host.
+  if (window.top === window.self) {
+    let frame, rev=0, last='', scope='', classic=location.hash==='#classic';
+    const shellButton=document.createElement('button');
+    shellButton.type='button';shellButton.className='btn primary';shellButton.textContent='새 일정표';
+    document.querySelector('.home-actions').prepend(shellButton);
+    function detach(){frame?.remove();frame=null;document.body.style.overflow='';}
+    function checked(){return isCloudReady()&&scope===cloud.spaceId+':'+cloud.user.id}
+    function refreshPlanner(){
+      if(!isCloudReady()||!cloud.user||cloud.booting||!$('#authGate').classList.contains('hidden')){
+        if(!isCloudReady())detach()
+        return
+      }
+      if(!checked()){detach();scope=cloud.spaceId+':'+cloud.user.id;last='';rev++}
+      if(classic)return
+      if(frame)return
+      frame=document.createElement('iframe');
+      frame.title='뚠커플 여행 플래너';frame.style='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#f8f9fc;visibility:hidden';
+      frame.src='./planner.html?v=20261223c';
+      document.body.append(frame)
+    }
+    function stamp(){
+      const json=JSON.stringify(cloudPayload())
+      if(json!==last){last=json;rev++}
+      return rev
+    }
+    window.travelHost={
+      read(){
+        if(!checked())throw Error('로그인 필요')
+        return {scope,rev:stamp(),payload:structuredClone(cloudPayload())}
+      },
+      write(next,version,room){
+        if(!checked()||scope!==room||stamp()!==version)throw Error('다른 기기에서 변경됨 · 새로고침 후 다시 시도하세요.')
+        if(!next||!Array.isArray(next.trips)||!Array.isArray(next.items)||!Array.isArray(next.expenses)||state.trips.some(t=>!next.trips.some(v=>v.id===t.id)))throw Error('여행 데이터 확인 필요')
+        const old=cloudPayload()
+        try{
+          Object.assign(state,structuredClone(next))
+          saveLocalSnapshotOnly();setLocalDirty(true);scheduleCloudSync()
+        }catch(e){Object.assign(state,old);throw e}
+        return stamp()
+      },
+      ready(){if(frame&&checked()){frame.style.visibility='visible';document.body.style.overflow='hidden'}},
+      classic(){classic=true;detach();showHome();renderAll()},
+      status(){return $('#homeSyncStatus .sync-text')?.textContent||''}
+    }
+    shellButton.onclick=()=>{classic=false;refreshPlanner()}
+    setInterval(refreshPlanner,800)
+    window.addEventListener('pagehide',()=>{if(isCloudReady()&&isLocalDirty()&&!cloud.syncing){clearTimeout(cloud.syncTimer);cloudPushArchive().catch(()=>{})}})
+  }
+
   renderAll(); renderTabs(); showHome(); loadGoogleMaps();
   if(!supabaseConfigured())$('#authLocalBanner')?.classList.add('show');
   initSupabase().catch(err=>{console.error(err);setSyncUI('error',err.message||String(err));});
