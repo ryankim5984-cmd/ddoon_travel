@@ -58,6 +58,14 @@ body.pinned .hint{margin-bottom:10px}
 .mapTop .routeSelect{max-width:min(50vw,185px);box-shadow:0 1px 6px #22345829}
 .routeNum{display:inline-block;background:#2f473b;color:white;border-radius:10px;padding:2px 5px;font-size:11px}
 @media(max-width:1050px){body.pinned .mapTop{align-items:center;max-width:calc(100% - 14px)}body.pinned .mapTop button{padding:6px}body.pinned .mapTop .routeSelect{padding:6px 18px 6px 6px;max-width:42vw}}
+
+.trackToggle.active{color:#2459cb;background:#e6eeff;font-weight:650}
+.trackToggle[aria-pressed="false"]{background:#f2f4f7;color:#64748b}
+.trackStatus{position:absolute;bottom:27px;left:8px;z-index:3;border-radius:14px;padding:5px 9px;color:white;background:#2f473bec;font-size:12px;max-width:calc(100% - 68px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;box-shadow:0 2px 5px #22345830}
+.stopRow.trackingRow{background:#eef4ff;outline:1px solid #aac7fe}
+body.pinned .mapTop select.routeSelect{max-width:min(38vw,175px)}
+body.pinned .mapTop .trackToggle{font-size:12px;padding:6px}
+body.pinned .mapTop .pinCount{display:none}
 </style>
 <header><div><span onclick="goHome()" id="logo"></span><span onclick="goHome()" class="brand">뚠커플</span><span class="sub">여행 아카이브</span><button id="homeBtn" onclick="goHome()">여행 목록</button><small class="push" id="saved"></small><button class="outline" onclick="returnClassic()" id="classic">기존 화면</button><button class="outline" onclick="backup()" id="backup"></button></div></header>
 <main><section hidden><b></b><h1></h1><div class="row" id="dates"></div></section>
@@ -146,11 +154,16 @@ async function loadArchive(){
  }else{
   let day=today()
   trips=[{title:'장소 검색 테스트',cities:[''],begin:day,end:day,people:2,items:[],places:[],album:[],notes:''}]
-  if(new URLSearchParams(location.search).get('demo')==='route'){
+  if(['route','track'].includes(new URLSearchParams(location.search).get('demo'))){
    const t=trips[0],tomorrow=new Date(day+'T12:00:00');tomorrow.setDate(tomorrow.getDate()+1)
    Object.assign(t,{title:'동선 테스트 (임시)',end:iso(tomorrow),cities:['테스트','테스트']})
    t.places=[{id:1,name:'테스트 장소 A',lat:37.570,lng:126.978},{id:2,name:'테스트 장소 B',lat:37.562,lng:126.975},{id:3,name:'테스트 장소 C',lat:37.566,lng:126.990}]
    t.items=[[101,0,540,1],[102,0,630,2],[103,0,720,3],[104,1,540,1]].map(([id,d,a,pid],i)=>({id,d,a,b:a+45,pid,cat:2,title:t.places.find(p=>p.id===pid).name,detail:'',entry:'schedule',status:0,amount:'',currency:'KRW',sourceOrder:i,nights:1,region:'테스트'}))
+   if(new URLSearchParams(location.search).get('demo')==='track'){
+    const end=new Date(day+'T12:00:00');end.setDate(end.getDate()+10)
+    t.title='지도 추적 테스트 (임시)';t.end=iso(end);t.cities=Array(11).fill('테스트')
+    t.items=Array.from({length:11},(_,d)=>[540,660,840,1020].map((a,j)=>({id:1000+d*10+j,d,a,b:a+45,pid:1+(d+j)%3,cat:2,title:'테스트 장소 '+['A','B','C'][(d+j)%3],detail:'',entry:'schedule',status:0,amount:'',currency:'KRW',sourceOrder:j,nights:1,region:'테스트'}))).flat()
+   }
   }
 
   sessionOnly=true
@@ -211,7 +224,7 @@ async function mapsApi(){
 }
 
 function datesFor(t){return Array.from({length:count(t)},(_,i)=>{let d=new Date(t.begin+'T12:00:00');d.setDate(d.getDate()+i);return d})}
-function openTrip(i){atlas=false;multiView=true;selectedVisit=null;fitPending=true;
+function openTrip(i){atlas=false;multiView=true;selectedVisit=null;fitPending=true;trackingOn=true;trackingEngaged=false;cameraSeq++;
 if(trips[i].trash){toggleTrash(i);return}
 listMode=false;db=trips[i];days=datesFor(db);home=false;tab=phase(db)===3&&db.album.length?4:0;left=0;scroll=Math.min(240,...db.items.filter(x=>x.d===0&&x.a!==null).map(x=>Math.max(0,x.a*.8-25)));filter=mode=0;scale=db.items.length>50&&innerWidth>900?'3':'auto';showMap=true
 focusDay=db.original&&days.length>1?1:0
@@ -292,7 +305,17 @@ view.innerHTML=`<div class="tools row"><button class="outline chosenBtn" onclick
 if(listMode){$('.grid').outerHTML=listView();if(showMap)panel();return}
 let g=$('.grid')
 g.style.setProperty('--w',(scale==='auto'?(innerWidth<700?Math.max(136,(g.clientWidth-50)/Math.min(2,n)):Math.max(154,(g.clientWidth-70)/Math.min(5,n))):Math.max(48,(g.clientWidth-(innerWidth<700?50:70))/+scale))+'px')
-g.scrollTop=scroll;g.scrollLeft=left;g.onscroll=()=>{let moved=Math.abs(g.scrollLeft-left)>1;scroll=g.scrollTop;left=g.scrollLeft;if(moved){clearTimeout(gridScrollTimer);gridScrollTimer=setTimeout(()=>{if(g.isConnected&&filter===1)followGrid(g)},170)}}
+clearTimeout(gridScrollTimer)
+g.scrollTop=scroll;g.scrollLeft=left;scroll=g.scrollTop;left=g.scrollLeft
+let horizontal=false
+g.onscroll=()=>{
+ let dx=Math.abs(g.scrollLeft-left)>1,dy=Math.abs(g.scrollTop-scroll)>1
+ scroll=g.scrollTop;left=g.scrollLeft
+ if(!trackingOn||g.dataset.editing==='true'||(!dx&&!dy))return
+ horizontal=horizontal||dx
+ clearTimeout(gridScrollTimer)
+ gridScrollTimer=setTimeout(()=>{let h=horizontal;horizontal=false;if(g.isConnected&&g.dataset.editing!=='true')followGrid(g,h)},100)
+}
 gestures(g)
 if(showMap)panel()
 }
@@ -365,8 +388,13 @@ if(confirm(imported.length+'개 여행을 목록에 추가할까요?')){trips.pu
 let left=0,scale='auto',showMap=true,selected=1,filter=0,mode=0,results=[],timer,serial=0,zoom=15,center=[43.7703,11.255],googleMap,gs=[],googleReady=false
 function tip(s){clearTimeout(timer);$('#toast').hidden=false;$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').hidden=true,3500)}
 const placeBy=id=>db.places.find(p=>p.id===id),visits=()=>db.items.filter(x=>x.entry!=='expense'&&x.status!==4&&validPoint(placeBy(x.pid))).sort(ordered),enc=encodeURIComponent
-function go(i){let g=$('.grid'),lanes=g?.querySelectorAll('.lane');if(!lanes?.[i])return;g.scrollLeft=Math.max(0,lanes[i].offsetLeft-lanes[0].offsetLeft);left=g.scrollLeft}
-function chooseDay(i){focusDay=i;filter=1;multiView=true;selectedVisit=null;let p=placeBy(visits().find(x=>x.d===i)?.pid);selected=p?.id||0;if(p){center=[p.lat,p.lng];zoom=15}fitRoute();render()}
+function go(i){let g=$('.grid'),lanes=g?.querySelectorAll('.lane');if(!lanes?.[i])return;clearTimeout(gridScrollTimer);g.scrollLeft=Math.max(0,lanes[i].offsetLeft-lanes[0].offsetLeft);left=g.scrollLeft}
+function chooseDay(i){
+ focusDay=i;filter=1;multiView=true;selectedVisit=null;trackingEngaged=false
+ let p=placeBy(visits().find(x=>x.d===i)?.pid);selected=p?.id||0;if(p){center=[p.lat,p.lng];zoom=15}
+ fitRoute();render()
+ if(trackingOn&&tab===0)requestAnimationFrame(()=>{if(dialog.open||tab!==0)return;const g=$('.grid');if(g)followGrid(g,false,true);else if(listMode)followList(true)})
+}
 function diary(){
 view.innerHTML=albumView()+'<div class="journal">'+db.items.filter(x=>x.status!==4&&x.entry!=='expense').sort((a,b)=>a.d-b.d||a.a-b.a).map(x=>`<article><small>${date(x.d)} · ${esc(db.cities[x.d])}</small><h3>${esc(x.title)}</h3><strong style="color:#bc7311">${'★'.repeat(Math.max(0,Math.min(5,+x.rating||0)))}</strong><p>${esc(x.review||'')}</p><button class="outline" onclick="review(${x.id})">${x.review?'후기 수정':'후기 작성'}</button></article>`).join('')+'</div>'
 }
@@ -374,14 +402,14 @@ function review(id){let x=db.items.find(i=>i.id===id);popup(esc(x.title),sel('ra
 function gestures(g){
 let state,hold,block=false,ghost
 function target(e){let l=document.elementFromPoint(e.clientX,e.clientY)?.closest('.lane');if(!l)return;let d=Number(l.dataset.day);if(!Number.isInteger(d)||d<0||d>=days.length)return;let t=Math.floor((e.clientY-l.getBoundingClientRect().top)/12)*15;return {d,t:Math.max(0,Math.min(t,1425))}}
-function clear(){clearTimeout(hold);ghost?.remove();ghost=null;state=null}
+function clear(){clearTimeout(hold);ghost?.remove();ghost=null;state=null;delete g.dataset.editing}
 g.addEventListener('click',e=>{if(block){e.preventDefault();e.stopImmediatePropagation();block=false}},true)
 g.onpointerdown=e=>{
 if(e.button!==0||!e.isPrimary)return
 block=false
 let b=e.target.closest('.event'),l=e.target.closest('.lane');if(!l&&!e.target.closest('.head,.hotel'))return
 let item=b&&db.items.find(x=>x.id===+b.dataset.item)
-state={x:e.clientX,y:e.clientY,left:g.scrollLeft,top:g.scrollTop,b,item,id:e.pointerId,kind:e.target.tagName==='I'?'resize':item?'move':'pan',touch:e.pointerType==='touch'}
+state={x:e.clientX,y:e.clientY,left:g.scrollLeft,top:g.scrollTop,b,item,id:e.pointerId,kind:e.target.tagName==='I'?'resize':item?'move':'pan',range:e.shiftKey,touch:e.pointerType==='touch'}
 if(state.touch&&item&&state.kind==='move')hold=setTimeout(()=>{if(state){state.active=true;g.setPointerCapture(e.pointerId);navigator.vibrate?.(20);tip('원하는 시간에 놓으세요')}},420)
 }
 g.addEventListener('touchmove',e=>{if(state?.active&&e.cancelable)e.preventDefault()},{passive:false})
@@ -390,9 +418,10 @@ let s=state;if(!s||s.id!==e.pointerId)return
 let dx=e.clientX-s.x,dy=e.clientY-s.y
 if(!s.active&&Math.hypot(dx,dy)<6)return
 if(s.touch&&!s.active&&s.kind!=='resize'){clear();return}
-if(!s.active&&s.kind==='pan'&&Math.abs(dy)>Math.abs(dx)*1.6&&e.target.closest('.lane')){s.kind='range';s.from=target({clientX:s.x,clientY:s.y})}
+if(!s.active&&s.kind==='pan'&&s.range&&Math.abs(dy)>Math.abs(dx)*1.6&&e.target.closest('.lane')){s.kind='range';s.from=target({clientX:s.x,clientY:s.y})}
 s.active=block=true;g.setPointerCapture(e.pointerId)
 if(s.kind==='pan'){g.scrollLeft=s.left-dx;g.scrollTop=s.top-dy;return}
+g.dataset.editing='true';clearTimeout(gridScrollTimer)
 let r=g.getBoundingClientRect();if(e.clientX>r.right-30)g.scrollLeft+=14;if(e.clientX<r.left+85)g.scrollLeft-=14
 let to=target(e);if(!to){s.to=null;return}s.to=to
 if(!ghost){ghost=document.createElement('div');ghost.className='ghost';document.body.append(ghost)}
@@ -409,7 +438,7 @@ if(x.status===2&&!confirm('예약 완료 일정입니다. 실제 예약은 변�
 if(s.kind==='resize'){let b=t+(d-x.d)*1440;if(b<=x.a||b-x.a>=1440)return tip('종료 시간은 시작 후 24시간 이내로 지정해 주세요.');x.startOnly=false;x.b=b}
 else{delete x.sourceOrder;x.b=t+x.b-x.a;x.a=t;x.d=d}
 if(s.kind==='move'){reorderDay(oldDay);if(oldDay!==x.d)reorderDay(x.d)}
-focusDay=x.d;selectedVisit=x.id;selected=x.pid||0;multiView=true;previewHit=null;if(filter===1&&oldDay!==x.d)fitRoute();save();render()
+focusDay=x.d;selectedVisit=x.id;selected=x.pid||0;multiView=true;previewHit=null;if(filter===1&&oldDay!==x.d)fitRoute();if(trackingOn&&validPoint(placeBy(x.pid))){setTracked(x)}save();render()
 }
 g.ondragover=e=>{if(e.dataTransfer.types.includes('text/plain'))e.preventDefault()}
 g.ondrop=e=>{e.preventDefault();let p=placeBy(+e.dataTransfer.getData('text/plain')),to=target(e);if(p&&to)edit(-1,to.d,to.t,2,p)}
@@ -456,20 +485,20 @@ dialog.showModal()
 function panel(){
 previewHit=null
 if(!googleReady&&!gDisabled)mapsApi().then(()=>{if(!home&&$('.map'))draw()}).catch(()=>{gDisabled=true;if(!home&&$('.map'))draw()})
-$('aside').innerHTML=`<form id="search"><input placeholder="Google 장소 검색" aria-label="장소 검색"><button class="primary">검색</button><button type="button" class="outline" onclick="pinForm()" title="직접 핀 추가">＋ 핀</button></form><div id="results"></div><div class="map"></div><div class="mapTop">${routeControl()}<span class="pinCount"></span><button onclick="tab=3;render();document.querySelector('#search input').focus()">검색</button><button class="routeButton" onclick="showRoute()">동선</button><button onclick="showMap=false;render()">접기</button></div><div class="bar">${routeControl()}<span class="pinCount"></span><button class="routeButton" onclick="showRoute()">하루 동선</button><button class="link push" onclick="fitRoute();draw()">전체 핀 맞춤</button></div><div id="list"></div>`
+$('aside').innerHTML=`<form id="search"><input placeholder="Google 장소 검색" aria-label="장소 검색"><button class="primary">검색</button><button type="button" class="outline" onclick="pinForm()" title="직접 핀 추가">＋ 핀</button></form><div id="results"></div><div class="map"></div><div class="mapTop">${routeControl()}<span class="pinCount"></span>${trackingControl()}<button onclick="tab=3;render();document.querySelector('#search input').focus()">검색</button><button class="routeButton" onclick="showRoute()">동선</button><button onclick="showMap=false;render()">접기</button></div><div class="bar">${routeControl()}<span class="pinCount"></span>${trackingControl()}<button class="routeButton" onclick="showRoute()">하루 동선</button><button class="link push" onclick="pauseTracking();fitRoute();draw()">전체 핀 맞춤</button></div><div id="list"></div>`
 let clearQuery=hookQuery($('#search input'),$('#results'),false)
 $('#search').onsubmit=e=>{e.preventDefault();clearQuery();searchPlaces($('#search input').value.trim())}
 let v=visits(),seq=routeSequence(),numbers=new Map();seq.forEach(({p},i)=>{let list=numbers.get(p.id)||[];list.push(i+1);numbers.set(p.id,list)})
 $('#list').innerHTML=filtered().slice().sort((a,b)=>(numbers.get(a.id)?.[0]??1e9)-(numbers.get(b.id)?.[0]??1e9)).map(p=>{
 let xs=v.filter(x=>x.pid===p.id),label=xs.map(x=>date(x.d)+(x.a==null?'':' '+time(x.a))).join(' · ')||(p.sample?'예시 후보지 · 미배정':'미배정')
-return `<div class="place ${selected===p.id?'hot':''}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${p.id}')"><button onclick="locate(${p.id},true)">${numbers.has(p.id)?'<b class="routeNum">'+numbers.get(p.id).join('·')+'</b> ':''}${esc(p.name)}<small>${esc(label)}</small></button><a href="${maps(p)}" target="_blank" rel="noopener">구글</a><button class="outline" onclick="addAt(${p.id})">＋ 일정</button><button class="link" onclick="visitForm(trips.indexOf(db),-1,placeBy(${p.id}))">방문</button><button aria-label="핀 편집"  onclick="pinForm(${p.id})">⋯</button></div>`
+return `<div class="place ${selected===p.id?'hot':''}" data-pin="${p.id}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${p.id}')"><button onclick="locate(${p.id},true)">${numbers.has(p.id)?'<b class="routeNum">'+numbers.get(p.id).join('·')+'</b> ':''}${esc(p.name)}<small>${esc(label)}</small></button><a href="${maps(p)}" target="_blank" rel="noopener">구글</a><button class="outline" onclick="addAt(${p.id})">＋ 일정</button><button class="link" onclick="visitForm(trips.indexOf(db),-1,placeBy(${p.id}))">방문</button><button aria-label="핀 편집"  onclick="pinForm(${p.id})">⋯</button></div>`
 }).join('')||'<div class="pad muted">표시할 핀이 없습니다. 장소를 검색하거나 지도를 클릭해 핀을 추가하세요.</div>'
-draw()
+draw();syncTrackingUI()
 }
 function addAt(id){let p=placeBy(id);edit(-1,focusDay,540,2,p)}
 function locate(id,follow,visitId){
-let p=placeBy(id);if(!p)return;selected=id;fitPending=false;center=[p.lat,p.lng];zoom=Math.max(zoom,16)
-let x=visits().find(x=>x.id===visitId)||visits().find(x=>x.pid===id&&x.d===focusDay)||visits().find(x=>x.pid===id);selectedVisit=x?.id??null
+let p=placeBy(id);if(!p)return;selected=id;fitPending=false;cameraSeq++;center=[p.lat,p.lng];zoom=Math.max(zoom,16)
+let x=visits().find(x=>x.id===visitId)||visits().find(x=>x.pid===id&&x.d===focusDay)||visits().find(x=>x.pid===id);selectedVisit=x?.id??null;if(x&&trackingOn){trackingEngaged=true;zoom=17}
 if(x&&follow){listMode=listMode||x.a===null;focusDay=x.d;tab=0;showMap=true;scroll=x.a===null?240:Math.max(0,x.a*.8-80);render();go(x.d);let b=document.querySelector('[data-item="'+x.id+'"]');b?.classList.add('focused');if(listMode){let r=document.getElementById('row'+x.id);if(r){r.classList.add('chosenBtn');r.scrollIntoView({block:'center'})}}if(x.a===null&&!listMode)edit(x.id)}
 else if(follow&&tab===0&&innerWidth<=1050){panel();popup(esc(p.name),'<a class="link" href="'+maps(p)+'" target="_blank" rel="noopener">Google 지도에서 위치 확인 ↗</a>',()=>requestAnimationFrame(()=>addAt(id)),'','일정에 추가')}
 else panel()
@@ -488,8 +517,8 @@ map.innerHTML='';map.onpointerdown=map.onpointermove=map.onpointerup=null
 let sequence=routeSequence(),points=routePoints(sequence)
 document.querySelectorAll('.pinCount').forEach(el=>el.textContent=filter===2?'핀 '+points.length+'개':'핀 '+sequence.length+'개')
 if(previewHit&&typeof previewHit!=='string'&&!points.some(o=>samePlace(o,previewHit)))points.push({...previewHit,id:-2,label:'＋',on:false})
-if(googleReady&&!gDisabled){try{googleDraw(map,points,sequence);return}catch(e){console.warn('Route map:',e.message);gDisabled=true;map.innerHTML=''}}
-if(!googleReady&&!gDisabled){map.innerHTML='<span class="msg">Google 지도 불러오는 중…</span>';return}
+if(googleReady&&!gDisabled){try{googleDraw(map,points,sequence);syncTrackingUI();return}catch(e){console.warn('Route map:',e.message);gDisabled=true;map.innerHTML=''}}
+if(!googleReady&&!gDisabled){map.innerHTML='<span class="msg">Google 지도 불러오는 중…</span>';syncTrackingUI();return}
 if(fitPending){fitCoordinates(points,map);fitPending=false}
 let w=map.clientWidth,h=map.clientHeight,size=256*2**zoom
 let xy=([a,b])=>[(180+b)/360*size,(1-Math.asinh(Math.tan(a*Math.PI/180))/Math.PI)/2*size],ll=(x,y)=>[Math.atan(Math.sinh((1-2*y/size)*Math.PI))*180/Math.PI,360*x/size-180]
@@ -506,15 +535,16 @@ if(!g){g={x,y,pts:[]};groups.push(g)}g.pts.push(o)
 }
 pinGroups=groups.map(g=>g.pts)
 groups.forEach(({x,y,pts},i)=>{let o=pts[0],multi=pts.length>1;layer.insertAdjacentHTML('beforeend',`<button class="marker ${multi?'cluster':o.on?'on':''} ${pts.some(markerHot)?'hot':''}" title="${esc(multi?pts.length+'개 장소':o.name)}" style="left:${x-x0}px;top:${y-y0}px" onclick="${multi?'showPins('+i+')':'locate('+o.id+',true,'+(o.visitId??'null')+')'}">${multi?pts.length+'곳':o.label}</button>`)})
-map.insertAdjacentHTML('beforeend','<div class="zoom"><button onclick="zoom=Math.min(19,zoom+1);draw()">＋</button><button onclick="zoom=Math.max(3,zoom-1);draw()">−</button></div><a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a>')
+map.insertAdjacentHTML('beforeend','<div class="zoom"><button onclick="pauseTracking();zoom=Math.min(19,zoom+1);draw()">＋</button><button onclick="pauseTracking();zoom=Math.max(3,zoom-1);draw()">−</button></div><a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a>')
 let down
 map.onpointerdown=e=>{if(e.target.closest('a,button'))return;down=[e.clientX,e.clientY];map.setPointerCapture(e.pointerId)}
 map.onpointermove=e=>{if(down)layer.style.transform='translate('+(e.clientX-down[0])+'px,'+(e.clientY-down[1])+'px)'}
 map.onpointercancel=()=>{down=null;layer.style.transform=''}
 map.onpointerup=e=>{if(!down)return;let dx=e.clientX-down[0],dy=e.clientY-down[1];down=null
-if(Math.hypot(dx,dy)<6){let r=map.getBoundingClientRect();layer.style.transform='';pinForm(0,...ll(x0+e.clientX-r.left,y0+e.clientY-r.top).map(a=>a.toFixed(6)))}else{center=ll(cx-dx,cy-dy);draw()}}
+if(Math.hypot(dx,dy)<6){let r=map.getBoundingClientRect();layer.style.transform='';pinForm(0,...ll(x0+e.clientX-r.left,y0+e.clientY-r.top).map(a=>a.toFixed(6)))}else{pauseTracking();center=ll(cx-dx,cy-dy);draw()}}
+syncTrackingUI()
 }
-let multiView=true,chosenPlace=null,previewHit=null,renderSeq=0,googleWait,fitPending=true,selectedVisit=null,gridScrollTimer
+let multiView=true,chosenPlace=null,previewHit=null,renderSeq=0,googleWait,fitPending=true,selectedVisit=null,gridScrollTimer,trackingOn=true,trackingEngaged=false,cameraSeq=0,outerScrollTimer
 const normalized=s=>String(s||'').toLowerCase().replace(/\s/g,'')
 function embedMap(p){
 let query=p?typeof p==='string'?p:p.lat+','+p.lng:db.cities[focusDay]?.split('→').at(-1)?.trim()||db.title
@@ -715,7 +745,7 @@ el.innerHTML=cityResults.map((p,k)=>`<button type="button" class="outline" oncli
 }
 function chooseCity(k){for(let [key,val] of Object.entries(cityResults[k]))form.elements[key].value=val;$('#cityResults').textContent=''}
 
-let google=null,gSurface,gObjects=[],gDisabled=false
+let google=null,gSurface,gObjects=[],gDisabled=false,gPinStyles=[]
 function fitCoordinates(points,map){
  if(!points.length)return
  const lats=points.map(p=>p.lat),lngs=points.map(p=>p.lng),hi=Math.max(...lats),lo=Math.min(...lats),east=Math.max(...lngs),west=Math.min(...lngs)
@@ -724,10 +754,18 @@ function fitCoordinates(points,map){
  zoom=points.length===1?16:Math.min(16,Math.max(2,Math.floor(Math.log2(360/256/Math.max((east-west)/w,(hi-lo)/h/c,.00001)))))
 }
 function googleDraw(map,points,sequence){
- if(!gSurface){gSurface=document.createElement('div');gSurface.style='height:100%;width:100%'}
+ if(!gSurface){
+  gSurface=document.createElement('div');gSurface.style='height:100%;width:100%'
+  gSurface.addEventListener('wheel',()=>pauseTracking(),{passive:true,capture:true})
+  gSurface.addEventListener('touchstart',e=>{if(e.touches.length>1)pauseTracking()},{passive:true})
+  gSurface.addEventListener('keydown',e=>{if(['+','-','=','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.key))pauseTracking()})
+  gSurface.addEventListener('pointerdown',e=>{let b=e.target.closest?.('button');if(b&&/zoom|확대|축소|camera controls|카메라 제어/i.test(b.getAttribute('aria-label')||''))pauseTracking()},{capture:true})
+ }
  map.append(gSurface)
  if(!googleMap){
   googleMap=new google.maps.Map(gSurface,{center:{lat:center[0],lng:center[1]},zoom,mapId:'DEMO_MAP_ID',streetViewControl:false,mapTypeControl:false,fullscreenControl:false,gestureHandling:'greedy'})
+  googleMap.addListener('dragstart',()=>pauseTracking())
+  googleMap.addListener('dblclick',()=>pauseTracking())
   googleMap.addListener('idle',()=>{if(!gSurface.isConnected)return;const c=googleMap.getCenter();if(c){center=[c.lat(),c.lng()];zoom=googleMap.getZoom()??zoom}})
   googleMap.addListener('click',async e=>{
    if(!e.latLng||dialog.open)return
@@ -736,23 +774,23 @@ function googleDraw(map,points,sequence){
    if(!dialog.open&&!home&&target===db)pinForm(0,lat,lng,name,e.placeId||'',country,city)
   })
  }else{google.maps.event.trigger(googleMap,'resize');googleMap.setCenter({lat:center[0],lng:center[1]});googleMap.setZoom(zoom)}
- gObjects.forEach(m=>{if(m.setMap)m.setMap(null);else m.map=null});gObjects=[]
+ gObjects.forEach(m=>{if(m.setMap)m.setMap(null);else m.map=null});gObjects=[];gPinStyles=[]
  if(sequence.length>1)gObjects.push(new google.maps.Polyline({map:googleMap,path:sequence.map(({p})=>({lat:p.lat,lng:p.lng})),geodesic:true,strokeColor:'#2f473b',strokeOpacity:.7,strokeWeight:4}))
  const overlap=new Map()
  for(const p of points){let key=p.lat.toFixed(6)+','+p.lng.toFixed(6),group=overlap.get(key)||[];group.push(p);overlap.set(key,group)}
  for(const group of overlap.values())group.forEach((p,i)=>{
-  const hot=markerHot(p),pin=new google.maps.marker.PinElement({glyph:p.label,background:hot?'#e96141':p.on?'#2f473b':'#8a97a5',borderColor:hot?'#a74830':'#1d3028',glyphColor:'white',scale:1.05})
+  const hot=markerHot(p),pin=new google.maps.marker.PinElement({glyph:p.label,background:hot?'#e96141':p.on?'#2f473b':'#8a97a5',borderColor:hot?'#a74830':'#1d3028',glyphColor:'white',scale:hot?1.24:1.05})
   const wrapper=document.createElement('div')
   if(group.length>1){let a=-Math.PI/2+i*2*Math.PI/group.length,r=Math.min(48,16+group.length*3);wrapper.style.transform='translate('+Math.round(r*Math.cos(a))+'px,'+Math.round(r*Math.sin(a))+'px)'}
   wrapper.append(pin.element||pin)
   const marker=new google.maps.marker.AdvancedMarkerElement({map:googleMap,position:{lat:p.lat,lng:p.lng},title:p.label+' · '+p.name,content:wrapper,zIndex:hot?10000:p.on?100+Number(p.label):1})
-  marker.addListener('click',()=>p.id===-2?pinHit(p):locate(p.id,true,p.visitId));gObjects.push(marker)
+  marker.addListener('click',()=>p.id===-2?pinHit(p):locate(p.id,true,p.visitId));gObjects.push(marker);gPinStyles.push({p,pin,marker})
  })
  if(fitPending){
   fitPending=false
   const fit=sequence.length?sequence.map(o=>o.p):points
   if(fit.length===1){googleMap.setCenter({lat:fit[0].lat,lng:fit[0].lng});googleMap.setZoom(16)}
-  else if(fit.length){const bounds=new google.maps.LatLngBounds();fit.forEach(p=>bounds.extend({lat:p.lat,lng:p.lng}));googleMap.fitBounds(bounds,42);google.maps.event.addListenerOnce(googleMap,'idle',()=>{if(googleMap.getZoom()>16)googleMap.setZoom(16)})}
+  else if(fit.length){const bounds=new google.maps.LatLngBounds();fit.forEach(p=>bounds.extend({lat:p.lat,lng:p.lng}));const seq=cameraSeq;googleMap.fitBounds(bounds,42);google.maps.event.addListenerOnce(googleMap,'idle',()=>{if(seq===cameraSeq&&googleMap.getZoom()>16)googleMap.setZoom(16)})}
  }
 }
 function component(p,key){return p.addressComponents?.find(c=>c.types.includes(key))?.longText||''}
@@ -775,28 +813,122 @@ function routePoints(sequence,dayFilter=filter){
  return points
 }
 function markerHot(p){return selectedVisit!=null?p.visitId===selectedVisit:p.id===selected}
-function fitRoute(){fitPending=true}
+function fitRoute(){fitPending=true;cameraSeq++}
 function changeRoute(value){
  previewHit=null;selectedVisit=null;multiView=true
- if(value==='all'){filter=0}
- else if(value==='unused'){filter=2}
+ if(value==='all'){filter=0;pauseTracking()}
+ else if(value==='unused'){filter=2;pauseTracking()}
  else {filter=1;focusDay=Number(value);if(!listMode&&tab===0)go(focusDay)}
- fitRoute();if(tab===0&&listMode){render();return}panel();document.querySelectorAll('.head').forEach((el,i)=>el.classList.toggle('chosen',i===focusDay))
+ trackingEngaged=false;fitRoute();if(tab===0&&listMode){render();if(trackingOn)requestAnimationFrame(()=>followList(true));return}panel();document.querySelectorAll('.head').forEach((el,i)=>el.classList.toggle('chosen',i===focusDay));if(trackingOn&&filter===1&&tab===0)requestAnimationFrame(()=>{let g=$('.grid');if(g)followGrid(g,false,true)})
 }
 function routeControl(){
  let value=filter===0?'all':filter===2?'unused':String(focusDay)
  let opts=[['all','전체 여행 경로'],...days.map((_,i)=>[String(i),date(i)+' 경로']),['unused','미배정 장소']]
  return '<select aria-label="지도 경로 범위" class="routeSelect" onchange="changeRoute(this.value)">'+opts.map(([v,n])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'
 }
-function followGrid(g){
- const lanes=[...g.querySelectorAll('.lane')];if(!lanes.length)return
- const left=g.getBoundingClientRect().left+(innerWidth<700?50:70)
- let first=lanes.find(el=>el.getBoundingClientRect().right>left+10)
- if(!first||focusDay===+first.dataset.day)return
- focusDay=+first.dataset.day
- document.querySelectorAll('.head').forEach((el,i)=>el.classList.toggle('chosen',i===focusDay))
- if(filter===1&&showMap&&tab===0){selectedVisit=null;fitRoute();panel()}
+function trackingControl(){
+ return tab===0?'<button type="button" class="trackToggle '+(trackingOn?'active':'')+'" aria-label="자동 지도 추적" aria-pressed="'+trackingOn+'" title="자동 지도 추적" onclick="toggleTracking()">추적 '+(trackingOn?'ON':'OFF')+'</button>':''
 }
+function pauseTracking(){
+ if(tab!==0||!trackingOn)return
+ trackingOn=false;trackingEngaged=false;clearTimeout(gridScrollTimer);clearTimeout(outerScrollTimer);syncTrackingUI()
+}
+function toggleTracking(){
+ if(trackingOn){pauseTracking();return}
+ trackingOn=true;trackingEngaged=false
+ if(filter===2){filter=1;panel()}
+ const g=$('.grid')
+ if(g){
+  const lane=g.querySelector('.lane[data-day="'+focusDay+'"]'),r=g.getBoundingClientRect(),b=lane?.getBoundingClientRect()
+  followGrid(g,!!b&&(b.right<=r.left+70||b.left>=r.right),true)
+ }else if(listMode)followList(true)
+ syncTrackingUI()
+}
+function syncTrackingUI(){
+ document.querySelectorAll('.trackToggle').forEach(b=>{b.classList.toggle('active',trackingOn);b.setAttribute('aria-pressed',String(trackingOn));b.textContent='추적 '+(trackingOn?'ON':'OFF')})
+ if(home||tab!==0||!showMap)return
+ const map=$('.map');if(!map)return
+ let status=map.querySelector('.trackStatus')
+ if(!status){status=document.createElement('div');status.className='trackStatus';status.setAttribute('role','status');map.append(status)}
+ const x=db.items.find(i=>i.id===selectedVisit),no=routeSequence().findIndex(o=>o.x.id===selectedVisit)+1
+ status.textContent=trackingOn?(trackingEngaged&&x&&no?date(x.d).split(' ')[0]+' · '+(x.a===null?'시간 미정':time(x.a))+' · '+no+'번 '+x.title:date(focusDay).split(' ')[0]+' · 자동 추적 준비'):'자동 추적 OFF'
+ status.title=status.textContent
+ document.querySelectorAll('.grid .event').forEach(el=>el.classList.toggle('focused',trackingOn&&trackingEngaged&&Number(el.dataset.item)===selectedVisit))
+ document.querySelectorAll('.dayList .stopRow').forEach(el=>el.classList.toggle('trackingRow',trackingOn&&trackingEngaged&&el.id==='row'+selectedVisit))
+ document.querySelectorAll('#list .place').forEach(el=>el.classList.toggle('hot',Number(el.dataset.pin)===selected))
+}
+function updateRoutePinStyles(){
+ for(const {p,pin,marker} of gPinStyles){
+  const hot=markerHot(p);pin.background=hot?'#e96141':p.on?'#2f473b':'#8a97a5';pin.borderColor=hot?'#a74830':'#1d3028';pin.scale=hot?1.24:1.05
+  marker.zIndex=hot?10000:p.on?100+Number(p.label):1
+ }
+}
+function setTracked(x){
+ const p=placeBy(x?.pid);if(!validPoint(p))return false
+ selectedVisit=x.id;selected=p.id;trackingEngaged=true;fitPending=false;cameraSeq++;center=[p.lat,p.lng];zoom=17
+ return true
+}
+function focusTracked(x,redraw=false,force=false){
+ if(!x){if(redraw){selectedVisit=null;selected=0;trackingEngaged=false;fitRoute();panel()}else syncTrackingUI();return}
+ if(!redraw&&!force&&trackingEngaged&&selectedVisit===x.id){syncTrackingUI();return}
+ if(!setTracked(x))return
+ if(redraw){panel();return}
+ if(googleMap&&gSurface?.isConnected&&googleReady&&!gDisabled){
+  updateRoutePinStyles();googleMap.panTo({lat:center[0],lng:center[1]});if(googleMap.getZoom()!==17)googleMap.setZoom(17);syncTrackingUI()
+ }else{draw();syncTrackingUI()}
+}
+// Use explicit edge rules, and viewport centre only when there is a scrollable middle.
+function dayAtScroll(scrollLeft,maxScroll,columns,anchor,current){
+ if(!columns.length||maxScroll<=2)return current
+ if(scrollLeft<=2)return columns[0].d
+ if(scrollLeft>=maxScroll-2)return columns.at(-1).d
+ return columns.reduce((best,c)=>Math.abs(c.mid-anchor)<Math.abs(best.mid-anchor)?c:best).d
+}
+function pickTracked(rows,top,bottom,force){
+ if(!rows.length||bottom-top<32)return null
+ const anchor=top+(bottom-top)*.42
+ const visible=rows.filter(r=>r.bottom>top&&r.top<bottom)
+ const pool=visible.length?visible:force?rows:[]
+ if(!pool.length)return null
+ return pool.reduce((best,r)=>{
+  const dist=o=>Math.abs((o.top+o.bottom)/2-anchor)
+  return dist(r)<dist(best)?r:best
+ }).x
+}
+function visibleWindow(top,bottom){
+ const mr=$('.map')?.getBoundingClientRect()
+ const overlay=mr&&mr.left<60&&mr.width>innerWidth*.7&&mr.top<innerHeight*.5
+ return [Math.max(0,top,overlay?mr.bottom:0),Math.min(innerHeight,bottom)]
+}
+function followGrid(g,horizontal=false,force=false){
+ if(!trackingOn||home||tab!==0||!showMap||dialog.open||!g?.isConnected||g.dataset.editing==='true')return
+ const lanes=[...g.querySelectorAll('.lane')];if(!lanes.length)return
+ const rect=g.getBoundingClientRect(),gutter=g.querySelector('.hours')?.getBoundingClientRect().width||(innerWidth<700?50:70)
+ let changed=false
+ if(horizontal){
+  const columns=lanes.map(el=>{const b=el.getBoundingClientRect();return {d:Number(el.dataset.day),mid:(b.left+b.right)/2}})
+  const day=dayAtScroll(g.scrollLeft,g.scrollWidth-g.clientWidth,columns,(rect.left+gutter+rect.right)/2,focusDay)
+  if(day!==focusDay){focusDay=day;filter=1;changed=true;selectedVisit=null;trackingEngaged=false
+   document.querySelectorAll('.head').forEach((el,i)=>el.classList.toggle('chosen',i===focusDay))}
+ }
+ const lane=lanes.find(el=>Number(el.dataset.day)===focusDay)
+ const headerBottom=g.querySelector('.bed')?.getBoundingClientRect().bottom??rect.top
+ const [top,bottom]=visibleWindow(Math.max(rect.top,headerBottom),rect.bottom)
+ const byId=new Map(visits().filter(x=>x.d===focusDay&&x.a!=null).map(x=>[x.id,x]))
+ const rows=[...lane?.querySelectorAll('.event')||[]].flatMap(el=>{let x=byId.get(Number(el.dataset.item));if(!x)return [];let r=el.getBoundingClientRect();return [{x,top:r.top,bottom:r.bottom}]})
+ let x=pickTracked(rows,top,bottom,force||changed)
+ focusTracked(x,changed,force)
+}
+function followList(force=false){
+ if(!trackingOn||home||tab!==0||!listMode||!showMap||dialog.open)return
+ const byId=new Map(visits().filter(x=>x.d===focusDay).map(x=>[x.id,x]))
+ const rows=[...document.querySelectorAll('.dayList .stopRow')].flatMap(el=>{let x=byId.get(Number(el.id.slice(3)));if(!x)return [];let r=el.getBoundingClientRect();return [{x,top:r.top,bottom:r.bottom}]})
+ let [top,bottom]=visibleWindow(0,innerHeight)
+ focusTracked(pickTracked(rows,top,bottom,force),false,force)
+}
+window.addEventListener('scroll',()=>{if(!trackingOn||home||tab!==0||!showMap||dialog.open)return
+ clearTimeout(outerScrollTimer);outerScrollTimer=setTimeout(()=>{if(listMode)followList();else{const g=$('.grid');if(g)followGrid(g)}},120)
+},{passive:true})
 function dayList(i){
 let entries=db.items.filter(x=>x.d===i&&x.entry!=='expense'&&x.status!==4).sort(ordered)
 return `<div class="dayList">${entries.map(x=>`<div id="row${x.id}" class="row stopRow"><button onclick="edit(${x.id})"><span>${timeLabel(x)}</span><div><b>${esc(x.title)}</b><small>${esc([cats[x.cat],x.detail,x.note].filter(Boolean).join(' · '))}</small></div></button>${x.pid?`<button class="link" onclick="showMap=true;selected=${x.pid};filter=1;focusDay=${i};render();locate(${x.pid},false);if(innerWidth>1050)document.querySelector('aside').scrollIntoView({block:'nearest'})">${icon('pin')} 위치</button>`:''}</div>`).join('')||'<div class="pad muted">등록된 일정이 없습니다.</div>'}</div>`
