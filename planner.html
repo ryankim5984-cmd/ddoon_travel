@@ -145,6 +145,14 @@ body.tripView .grid .hotel,body.tripView .grid .bed{top:var(--date-head-height);
  .scheduleTools .dateRange,.scheduleTools .dateArrow,.scheduleTools .countStep,.scheduleTools .tableZoom select{height:30px}
  .scheduleTools .viewMode{font-size:11px;padding:6px}
 }
+
+/* Schedule list: category beside the title, notes on their own lines. */
+.stopRow .stopContent{flex:1;min-width:0}
+.stopRow .stopTitle{display:flex;align-items:baseline;gap:7px}
+.stopRow .stopTitle>b{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.stopRow .stopTitle>.stopCategory{flex:none;display:inline-block;margin:0;font-size:11px;font-weight:500;line-height:1.4;white-space:nowrap;color:#64748b}
+.stopRow .stopContent>.stopDetail,.stopRow .stopContent>.stopMemo{display:block;margin:3px 0 0;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.stopRow .stopContent>.stopDetail+.stopMemo{margin-top:0}
 </style>
 <header><div><span onclick="goHome()" id="logo"></span><span onclick="goHome()" class="brand">뚠커플</span><div class="tripTitle"><span class="sub">여행 아카이브</span><small id="tripMeta" hidden></small></div><button id="homeBtn" onclick="goHome()">여행 목록</button><small class="push" id="saved"></small><button class="outline" onclick="returnClassic()" id="classic">기존 화면</button><button class="outline" onclick="backup()" id="backup"></button></div></header>
 <main><section hidden><b></b><h1></h1><div class="row" id="dates"></div></section>
@@ -1163,7 +1171,7 @@ window.addEventListener('scroll',()=>{if(!singleMode()||!trackingOn||home||tab!=
 },{passive:true})
 function dayList(i){
 let entries=db.items.filter(x=>x.d===i&&x.entry!=='expense'&&x.status!==4).sort(ordered)
-return `<div class="dayList">${entries.map(x=>`<div id="row${x.id}" class="row stopRow"><button onclick="edit(${x.id})"><span>${timeLabel(x)}</span><div><b>${esc(x.title)}</b><small>${esc([cats[x.cat],x.detail,x.note].filter(Boolean).join(' · '))}</small></div></button>${x.pid?`<button class="link" onclick="showMap=true;selected=${x.pid};filter=1;focusDay=${i};render();locate(${x.pid},false);if(innerWidth>1050)document.querySelector('aside').scrollIntoView({block:'nearest'})">${icon('pin')} 위치</button>`:''}</div>`).join('')||'<div class="pad muted">등록된 일정이 없습니다.</div>'}</div>`
+return `<div class="dayList">${entries.map(x=>`<div id="row${x.id}" class="row stopRow"><button onclick="edit(${x.id})"><span>${timeLabel(x)}</span><div class="stopContent"><div class="stopTitle"><b>${esc(x.title)}</b><small class="stopCategory">${esc(cats[x.cat]||'')}</small></div>${x.detail?`<small class="stopDetail">${esc(x.detail)}</small>`:''}${x.note?`<small class="stopMemo">${esc(x.note)}</small>`:''}</div></button>${x.pid?`<button class="link" onclick="showMap=true;selected=${x.pid};filter=1;focusDay=${i};render();locate(${x.pid},false);if(innerWidth>1050)document.querySelector('aside').scrollIntoView({block:'nearest'})">${icon('pin')} 위치</button>`:''}</div>`).join('')||'<div class="pad muted">등록된 일정이 없습니다.</div>'}</div>`
 }
 function listView(){return `<div class="dateStrip">${days.map((d,i)=>`<button class="${focusDay===i?'chosenBtn':''}" onclick="chooseDay(${i})">${date(i)}</button>`).join('')}</div><div class="box dayBox">${dayList(focusDay)}</div>`}
 let pinGroups=[]
