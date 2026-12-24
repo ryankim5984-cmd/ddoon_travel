@@ -678,7 +678,7 @@ pts.filter(p=>p.on).forEach((p,i)=>{let list=numbers.get(p.id)||[];list.push(p);
 $('#list').innerHTML=filtered().slice().sort((a,b)=>(order.get(a.id)??1e9)-(order.get(b.id)??1e9)).map(p=>{
 let xs=seq.filter(o=>o.p.id===p.id).map(o=>o.x),tags=(numbers.get(p.id)||[]),label=xs.map(x=>dateShort(x.d)+(x.a==null?'':' '+time(x.a))).join(' · ')||'일정 미배정'
 let badges=tags.slice(0,8).map(o=>`<b class="routeNum" style="background:${o.color}" title="${dateShort(o.day)}">${o.label}</b>`).join(' ')+(tags.length>8?' +'+(tags.length-8):'')
-return `<div class="place ${selected===p.id?'hot':''}" data-pin="${p.id}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${p.id}')"><button onclick="locate(${p.id},true)">${badges} ${esc(p.name)}<small>${esc(label)}</small></button><a href="${maps(p)}" target="_blank" rel="noopener">구글</a><button class="outline" onclick="addAt(${p.id})">＋ 일정</button><button class="link" onclick="visitForm(trips.indexOf(db),-1,placeBy(${p.id}))">방문</button><button aria-label="핀 편집" onclick="pinForm(${p.id})">⋯</button></div>`
+return `<div class="place ${selected===p.id?'hot':''}" data-pin="${p.id}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${p.id}')"><button onclick="locate(${p.id},true)">${badges} ${esc(p.name)}<small>${esc(label)}</small></button><a href="${maps(p)}" target="_blank" rel="noopener">구글</a><button class="link" onclick="visitForm(trips.indexOf(db),-1,placeBy(${p.id}))">방문</button><button aria-label="핀 편집" onclick="pinForm(${p.id})">⋯</button></div>`
 }).join('')||'<div class="pad muted">표시할 핀이 없습니다. 장소를 검색하거나 지도를 클릭해 핀을 추가하세요.</div>'
 draw();syncTrackingUI()
 }
