@@ -974,7 +974,7 @@ function clusterRoutePoints(points,z,enabled){
 function renderGooglePins(points,z){
  if(!googleMap||!gSurface?.isConnected)return
  gMarkers.forEach(m=>m.map=null);gMarkers=[];gPinStyles=[];gClusterZoom=Math.floor(z)
- const cluster=filter!==1&&filter!==2&&points.length>=18
+ const cluster=filter===0&&points.length>=18
  const groups=clusterRoutePoints(points,Math.floor(z),cluster),individual=[]
  for(const g of groups){
   if(g.points.length===1){individual.push(g.points[0]);continue}
