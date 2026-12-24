@@ -333,6 +333,7 @@ async function mapsApi(){
  if(googleWait)return googleWait
  googleWait=(async()=>{
  let source=parent
+ if(host)host.maps?.()
  if(!host){
   let frame=document.getElementById('googleSource')
   if(!frame){frame=document.createElement('iframe');frame.id='googleSource';frame.hidden=true;frame.setAttribute('credentialless','');frame.src='./index.html';document.body.append(frame)}
