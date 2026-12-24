@@ -1598,7 +1598,7 @@
   $$('.tab').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;renderTabs()});
   $$('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='galleryModal'&&galleryObjectUrl){URL.revokeObjectURL(galleryObjectUrl);galleryObjectUrl=''}closeModal(b.dataset.close)});
   function closeOpenModalElement(el){if(!el)return;if(el.id==='galleryModal'&&galleryObjectUrl){URL.revokeObjectURL(galleryObjectUrl);galleryObjectUrl='';$('#galleryImage').removeAttribute('src');}el.classList.remove('open');if(el.id==='authModal'||el.id==='accountModal')notifyPlanner();}
-  $('.modal-backdrop').forEach(bg=>bg.addEventListener('mousedown',e=>{if(e.target===bg)closeOpenModalElement(bg)}));
+  $$('.modal-backdrop').forEach(bg=>bg.addEventListener('mousedown',e=>{if(e.target===bg)closeOpenModalElement(bg)}));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.modal-backdrop.open').forEach(closeOpenModalElement)});
   window.addEventListener('wheel',()=>{armScrollMapTracking();scheduleMapFocusFromScroll()},{passive:true});
   window.addEventListener('touchmove',()=>{armScrollMapTracking();scheduleMapFocusFromScroll()},{passive:true});
