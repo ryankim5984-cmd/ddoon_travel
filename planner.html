@@ -51,8 +51,8 @@ body.pinned .hint{margin-bottom:10px}
 @media(max-width:760px){.tools .legend{display:none}.tools button{padding:7px}.stopRow{padding:5px;gap:1px}.stopRow span{font-size:12px;min-width:50px}.stopRow button{padding:6px}.dayBox{max-height:48svh}.head b{font-size:13px}.head span{font-size:12px}}
 .map .cluster{background:#19366d;color:white;border-color:white;font-size:12px;min-width:36px;height:36px}.map .cluster:hover{background:#275ee6}.stop span{text-align:left}.stop b{flex-shrink:0}.event.short{font-size:14px} .placePicker{background:#f4f7ff;padding:14px;border-radius:12px;display:grid;gap:9px}.placePicker .row input{margin:0;min-width:0;flex:1}.placePicker .row button{white-space:nowrap}.gFrame{width:100%;height:200px;border:0;border-radius:9px}.map .gFrame{height:100%;border-radius:0}.picked{display:grid;gap:5px;padding:6px 0 9px}.notice{display:block;padding:9px;line-height:1.5}.resultHead{padding:4px 10px}#editResults{max-height:270px;overflow:auto}.placeResult{text-align:left;gap:8px;padding:6px}.placeResult>button:first-child{overflow-wrap:anywhere;min-width:0;display:block;text-align:left;flex:1}.placeResult>button small{display:block}.placeResult .outline{white-space:nowrap}.placeResult>button{font-size:14px}form label{overflow-wrap:anywhere}dialog form{min-width:0;grid-template-columns:minmax(0,1fr)}.mapTop button{z-index:5}#search button{white-space:nowrap}#search input{min-width:0}#editResults:empty,#choice:empty{display:none}#results:has(iframe){max-height:330px}
 @media(max-width:1050px){body.pinned .mapTop{height:38px;left:4px;top:2px;right:4px;max-width:100%;justify-content:space-between}body.pinned .map .gFrame{margin-top:40px;height:calc(100% - 40px)}}
-.instantPlace{display:flex;width:100%;flex-direction:column;text-align:left;align-items:flex-start;gap:5px;border:1px solid #e2e5ec;border-radius:10px;background:#fff;padding:11px 13px;white-space:normal;overflow-wrap:anywhere;margin:0 0 5px}.instantPlace:hover,.instantPlace:focus-visible{background:#f1f6ff;border-color:#4272da}.instantPlace small{font-weight:400;line-height:1.4}.byGoogle{text-align:right;font:12px Arial;padding:4px 9px;color:#54617a}#results:not(:empty){padding:7px}#editResults{max-height:245px}#choice .gFrame{height:200px}#classic{font-weight:500;white-space:nowrap}#backup{white-space:nowrap}
-@media(max-width:640px){header .sub,body.pinned header .sub{display:none}#classic,#homeBtn,#backup{font-size:12px;padding:7px 5px}#backup svg{display:none}header #logo svg{width:23px;height:23px}header .brand{font-size:14px}header>div{gap:4px}}
+.instantPlace{display:flex;width:100%;flex-direction:column;text-align:left;align-items:flex-start;gap:5px;border:1px solid #e2e5ec;border-radius:10px;background:#fff;padding:11px 13px;white-space:normal;overflow-wrap:anywhere;margin:0 0 5px}.instantPlace:hover,.instantPlace:focus-visible{background:#f1f6ff;border-color:#4272da}.instantPlace small{font-weight:400;line-height:1.4}.byGoogle{text-align:right;font:12px Arial;padding:4px 9px;color:#54617a}#results:not(:empty){padding:7px}#editResults{max-height:245px}#choice .gFrame{height:200px}#account{font-weight:500;white-space:nowrap}#backup{white-space:nowrap}
+@media(max-width:640px){header .sub,body.pinned header .sub{display:none}#account,#homeBtn,#backup{font-size:12px;padding:7px 5px}#backup svg{display:none}header #logo svg{width:23px;height:23px}header .brand{font-size:14px}header>div{gap:4px}}
  .routeSelect{font-size:13px;min-width:0;max-width:100%;padding:7px 25px 7px 10px;background:white;border:1px solid #dce3e9;border-radius:12px;color:#243044}
 .pinCount{display:inline-block;border-radius:16px;background:#ffffffed;color:#40544b;padding:5px 9px;font-size:12px;white-space:nowrap;font-weight:600}
 .mapTop .routeSelect{max-width:min(50vw,185px);box-shadow:0 1px 6px #22345829}
@@ -137,7 +137,7 @@ body.tripView .grid .hotel,body.tripView .grid .bed{top:var(--date-head-height);
 }
 @media(max-width:480px){
  body.tripView header #logo{display:none}body.tripView header .brand{font-size:14px}
- body.tripView header #classic,body.tripView header #backup{font-size:10px;padding:5px 4px}
+ body.tripView header #account,body.tripView header #backup{font-size:10px;padding:5px 4px}
  body.tripView .tripTitle .sub{max-width:32vw}
  .scheduleTools .dateNavigator,.scheduleTools .tableZoom{height:31px}
  .scheduleTools .dateRange,.scheduleTools .dateArrow,.scheduleTools .countStep,.scheduleTools .tableZoom select{height:30px}
@@ -194,7 +194,7 @@ dialog form:has(>.popupBody){display:grid;grid-template-columns:minmax(0,1fr);gr
 .place a.googleSearch:hover,.place a.googleSearch:focus-visible{background:#edf3ff;border-color:#9eb9ea}
 @media(max-width:700px){.place a.googleSearch{font-size:12px;padding:6px 7px}}
 </style>
-<header><div><span onclick="goHome()" id="logo"></span><span onclick="goHome()" class="brand">뚠커플</span><div class="tripTitle"><span class="sub">여행 아카이브</span><small id="tripMeta" hidden></small></div><button id="homeBtn" onclick="goHome()">여행 목록</button><small class="push" id="saved"></small><button class="outline" onclick="returnClassic()" id="classic">기존 화면</button><button class="outline" onclick="backup()" id="backup"></button></div></header>
+<header><div><span onclick="goHome()" id="logo"></span><span onclick="goHome()" class="brand">뚠커플</span><div class="tripTitle"><span class="sub">여행 아카이브</span><small id="tripMeta" hidden></small></div><button id="homeBtn" onclick="goHome()">여행 목록</button><small class="push" id="saved"></small><button class="outline" onclick="openPlannerAccount()" id="account" hidden>계정</button><button class="outline" onclick="backup()" id="backup"></button></div></header>
 <main><section hidden><b></b><h1></h1><div class="row" id="dates"></div></section>
 <nav></nav><div id="workspace"><div id="view"></div><aside></aside></div><div id="toast" hidden></div></main><dialog><form></form></dialog><input type="file" hidden style="display:none" id="file" accept=".json"><script>const $=s=>document.querySelector(s), dialog=$('dialog'),form=$('form'),view=$('#view')
 const paths={pin:'M12 22S4 14 4 9a8 8 0 0 1 16 0q0 5-8 13M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',plane:'M21 3Q19 1 16 4L12 8 3 6 1 8 9 12 5 17 2 16 1 18 6 20 8 23 10 22 9 19 14 15 18 23 20 21 18 12 22 7Q23 4 21 3Z',cal:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m-7 3h2',cash:'M3 6V4h15v3M3 6v14h18V7H3M21 12h-6v4h6',note:'M4 3h16v13l-5 5H4zM15 21v-5h5M8 8h8m-8 4h5',down:'M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',x:'M5 5l14 14M5 19 19 5',bed:'M2 20V5m0 12h20v3m0-3v-6H11v6M2 14h6v-4H2',plus:'M12 4v16M4 12h16',clock:'M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M12 6v6l4 2'}
@@ -270,6 +270,7 @@ let host=null,room='',revision=0,baseData,locker=null,sessionOnly=false
 try{if(parent!==window&&parent.location.origin===location.origin)host=parent.travelHost}catch{}
 function syncNote(msg){$('#saved').textContent=msg}
 async function loadArchive(){
+ if(!host&&!new URLSearchParams(location.search).has('demo')){location.replace('./');return}
  let media={}
  if(host){
   let snap=host.read();baseData=snap.payload;revision=snap.rev;room=snap.scope
@@ -296,7 +297,7 @@ async function loadArchive(){
   sessionOnly=true
  }
  db=trips[0]
- if(host){render();host.ready();watch()}else{openTrip(0);syncNote('테스트 · 임시 저장')}
+ if(host){$('#account').hidden=typeof host.account!=='function';render();host.ready();watch()}else{openTrip(0);syncNote('테스트 · 임시 저장')}
 }
 function watch(){
  setInterval(()=>{
@@ -326,7 +327,7 @@ function save(){
   }else tip('사진과 예약 파일을 저장할 수 없습니다. 백업을 다운로드하세요.')
  }catch(e){saveFailed=true;syncNote('저장 실패');tip(e.message)}
 }
-function returnClassic(){if(host)host.classic();else location.href='./'}
+function openPlannerAccount(){if(host?.account)host.account()}
 async function mapsApi(){
  if(googleReady)return google
  if(googleWait)return googleWait
@@ -351,7 +352,7 @@ async function mapsApi(){
 }
 
 function datesFor(t){return Array.from({length:count(t)},(_,i)=>{let d=new Date(t.begin+'T12:00:00');d.setDate(d.getDate()+i);return d})}
-function openTrip(i){atlas=false;multiView=true;selectedVisit=null;fitPending=true;trackingOn=true;trackingEngaged=false;cameraSeq++;rangeStart=0;
+function openTrip(i){multiView=true;selectedVisit=null;fitPending=true;trackingOn=true;trackingEngaged=false;cameraSeq++;rangeStart=0;
 if(trips[i].trash){toggleTrash(i);return}
 listMode=false;db=trips[i];days=datesFor(db);home=false;tab=0;left=0;scroll=Math.min(240,...db.items.filter(x=>x.d===0&&x.a!==null).map(x=>Math.max(0,x.a*.8-25)));filter=mode=0;scale=String(days.length);showMap=true;trackingOn=scale==='1';filter=tableFilter()
 focusDay=0
@@ -359,11 +360,10 @@ let p=db.places[0];selected=p?.id||0;center=p?[p.lat,p.lng]:[30,30];zoom=p?MAP_O
 if(db.places.length){let pts=db.places.filter(o=>!/(공항|Airport)/i.test(o.name)),pin=pts[0]||db.places[0];center=[pin.lat,pin.lng];zoom=MAP_OVERVIEW_ZOOM}selected=0;selectedVisit=null
 render();window.scrollTo(0,0)
 }
-function goHome(){atlas=false;home=true;tab=-1;render();window.scrollTo(0,0)}
+function goHome(){home=true;tab=-1;render();window.scrollTo(0,0)}
 function archiveHome(){
 document.body.classList.remove('pinned');$('.sub').textContent='여행 아카이브';$('aside').hidden=true;$('aside').innerHTML='';$('#workspace').className='solo';$('nav').innerHTML=''
-if(atlas){$('.sub').textContent='여행 지도';return world()}
-view.innerHTML=`<div id="library"><div class="row"><h1>우리의 여행 <small>${trips.filter(t=>!t.trash).length}</small></h1><button class="outline push" onclick="atlas=true;render()">세계지도</button><button class="primary" onclick="tripForm()">＋ 새 여행</button></div><div class="filters">${labels.map((s,i)=>`<button class="${i===statusFilter?'current':''}" onclick="statusFilter=${i};render()">${s}</button>`).join('')}<input type="search" placeholder="여행명, 도시 검색" value="${esc(query)}" oninput="query=this.value;cards()"></div><div id="cards"></div></div>`
+view.innerHTML=`<div id="library"><div class="row"><h1>우리의 여행 <small>${trips.filter(t=>!t.trash).length}</small></h1><button class="primary push" onclick="tripForm()">＋ 새 여행</button></div><div class="filters">${labels.map((s,i)=>`<button class="${i===statusFilter?'current':''}" onclick="statusFilter=${i};render()">${s}</button>`).join('')}<input type="search" placeholder="여행명, 도시 검색" value="${esc(query)}" oninput="query=this.value;cards()"></div><div id="cards"></div></div>`
 cards()
 }
 function cards(){
@@ -949,63 +949,6 @@ current.push(doc)
 finally{busy--;el.disabled=false;el.value='';if(files===current&&$('#docs'))showFiles()}
 }
 function docsFor(id){let x=db.items.find(x=>x.id===id);popup('예약 파일',x.docs.map((f,i)=>`<button type="button" class="outline" onclick="openDoc(db.items.find(x=>x.id===${id}).docs[${i}])">${esc(f.name)}</button>`).join(''),()=>{},'','확인')}
-let atlas=false,worldRows=[],worldCenter=[18,0],worldZoom=1,cityResults=[]
-function cityKey(p){return (p.country+'|'+p.city).toLowerCase().replaceAll(' ','')}
-function world(){
-let all=trips.flatMap((t,i)=>t.trash?[]:(t.visited||[]).map((p,j)=>({...p,i,j})))
-worldRows=Array.from(new Map(all.map(p=>[cityKey(p),p])).values())
-view.innerHTML=`<div id="library"><div class="row"><h1>세계지도</h1><button class="outline push" onclick="atlas=false;render()">여행 목록</button><button class="primary" onclick="visitForm()">＋ 방문지</button></div>
-<div class="worldCounts"><b>${new Set(all.map(p=>p.country.trim().toLowerCase())).size}개 국가·지역</b><b>${worldRows.length}개 도시</b><b>${new Set(all.map(p=>p.i)).size}개 여행</b></div>
-<div class="map" id="atlasMap"></div>
-<div class="paper atlasRows">${all.map((p,k)=>`<div class="row"><button onclick="zoomCity(${worldRows.findIndex(v=>cityKey(v)===cityKey(p))})">${esc(p.city)} <small>${esc(p.country)}</small></button><button class="push link" onclick="atlas=false;openTrip(${p.i})">${esc(trips[p.i].title)}</button><button onclick="visitForm(${p.i},${p.j})">편집</button></div>`).join('')||'<small>다녀온 도시를 추가해 보세요.</small>'}</div></div>`
-drawWorld()
-}
-function zoomCity(i){let p=worldRows[i];worldCenter=[p.lat,p.lng];worldZoom=6;drawWorld();$('#atlasMap').scrollIntoView({block:'nearest'})}
-function drawWorld(){
-let m=$('#atlasMap');if(!m)return
-let w=m.clientWidth,h=m.clientHeight,z=worldZoom===1?2:Math.max(worldZoom,Math.ceil(Math.log2(w/256))+worldZoom-1),N=2**z,unit=worldZoom===1?w/N:256,S=unit*N
-let xy=(lat,lng)=>[(lng+180)/360*S,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*S], [cx,cy]=xy(...worldCenter),x0=cx-w/2,y0=cy-h/2
-m.innerHTML='<div class="worldLayer"></div>';let layer=m.firstChild
-
-for(let x=Math.floor(x0/unit);x<(x0+w)/unit;x++)for(let y=Math.max(0,Math.floor(y0/unit));y<=Math.min(N-1,(y0+h)/unit);y++){
-let col=((x%N)+N)%N,im=new Image();im.className='tileImg';im.draggable=false;tile(im,z,col,y);im.style.width=im.style.height=(unit+.25)+'px';im.style.left=x*unit-x0+'px';im.style.top=y*unit-y0+'px';layer.append(im)}
-worldRows.forEach((p,i)=>{let [x,y]=xy(p.lat,p.lng);x+=Math.round((cx-x)/S)*S;layer.insertAdjacentHTML('beforeend',`<button class="marker hot" style="left:${x-x0}px;top:${y-y0}px" title="${esc(p.country)}" onclick="zoomCity(${i})">${esc(p.city)}</button>`)})
-m.insertAdjacentHTML('beforeend','<div class="zoom"><button onclick="worldZoom=Math.min(16,worldZoom+1);drawWorld()">＋</button><button onclick="worldZoom=Math.max(1,worldZoom-1);drawWorld()">−</button><button onclick="worldCenter=[18,0];worldZoom=1;drawWorld()">전체</button></div><a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a>')
-let down
-m.onpointerdown=e=>{if(!e.target.closest('a,button')){down=[e.clientX,e.clientY];m.setPointerCapture(e.pointerId)}}
-m.onpointermove=e=>{if(down)layer.style.transform='translate('+(e.clientX-down[0])+'px,'+(e.clientY-down[1])+'px)'}
-m.onpointercancel=()=>{down=null;drawWorld()}
-m.onpointerup=e=>{if(!down)return;let x=cx-e.clientX+down[0],y=cy-e.clientY+down[1];down=null;worldCenter=[Math.max(-80,Math.min(80,Math.atan(Math.sinh((1-2*y/S)*Math.PI))*180/Math.PI)),((360*x/S%360)+360)%360-180];drawWorld()}
-}
-function visitForm(i=-1,j=-1,place=null){
-let options=trips.map((t,k)=>k).filter(k=>!trips[k].trash)
-if(!options.length)return tip('먼저 여행을 추가해 주세요.')
-if(i<0)i=options[0]
-let p=trips[i].visited?.[j]||place||{}
-popup('방문 도시',sel('trip','여행',options.map(k=>trips[k].title),options.indexOf(i))+`<div class="row"><input id="cityQuery" placeholder="도시 검색" aria-label="도시 검색"><button type="button" class="outline" onclick="findCity()">검색</button></div><div id="cityResults"></div><div class="fields">${field('country','국가·지역',p.country,'text','required')}${field('city','도시',p.city,'text','required')}${field('lat','위도',p.lat,'number','step="any" min="-85" max="85" required')}${field('lng','경도',p.lng,'number','step="any" min="-180" max="180" required')}</div>`,f=>{
-let t=trips[options[+f.trip]],o={country:f.country.trim(),city:f.city.trim(),lat:+f.lat,lng:+f.lng}
-if(!o.city||!o.country)return false
-t.visited??=[]
-if(t.visited.some((v,k)=>cityKey(v)===cityKey(o)&&!(t===trips[i]&&k===j))){alert('이미 이 여행에 등록한 도시입니다.');return false}
-if(j>=0)trips[i].visited.splice(j,1)
-t.visited.push(o);save();worldCenter=[o.lat,o.lng];worldZoom=3
-},j<0?'':`<button type="button" class="danger" onclick="trips[${i}].visited.splice(${j},1);save();dialog.close();render()">삭제</button>`)
-if(place&&!place.city)$('#cityQuery').value=place.name
-$('#cityQuery').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findCity()}}
-}
-async function findCity(){
-let q=$('#cityQuery').value.trim(),el=$('#cityResults');if(!q)return
-el.textContent='검색 중…'
-try{
-let r=await fetch('https://photon.komoot.io/api/?limit=10&q='+enc(q),{signal:AbortSignal.timeout(7000)})
-let rows=(await r.json()).features.map(({geometry:g,properties:p})=>({country:p.country||'',city:p.city||p.name||q,lat:g.coordinates[1],lng:g.coordinates[0]}))
-if(!el.isConnected)return
-cityResults=[...new Map(rows.map(p=>[cityKey(p),p])).values()]
-el.innerHTML=cityResults.map((p,k)=>`<button type="button" class="outline" onclick="chooseCity(${k})">${esc(p.city+' · '+p.country)}</button>`).join('')||'검색 결과 없음'
-}catch{el.textContent='검색 실패 · 직접 입력해 주세요.'}
-}
-function chooseCity(k){for(let [key,val] of Object.entries(cityResults[k]))form.elements[key].value=val;$('#cityResults').textContent=''}
-
 let google=null,gSurface,gObjects=[],gDisabled=false,gPinStyles=[],gMarkers=[],gRoutePoints=[],gClusterZoom=null
 function fitCoordinates(points,map){
  if(!points.length)return
@@ -1309,6 +1252,6 @@ img.src='https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png'
 }
 
 let lastWidth=innerWidth,redraw
-window.addEventListener('resize',()=>{clearTimeout(redraw);redraw=setTimeout(()=>{if(dialog.open)return;if(home){if(atlas)drawWorld();return}
-if(lastWidth!==innerWidth&&tab===0){lastWidth=innerWidth;render()}else if(tab===3||tab===0&&showMap)draw()},140)});loadArchive().catch(()=>{view.textContent='자료를 불러오지 못했습니다. 기존 화면을 이용하세요.'})
+window.addEventListener('resize',()=>{clearTimeout(redraw);redraw=setTimeout(()=>{if(dialog.open)return;if(home)return
+if(lastWidth!==innerWidth&&tab===0){lastWidth=innerWidth;render()}else if(tab===3||tab===0&&showMap)draw()},140)});loadArchive().catch(()=>{view.textContent='자료를 불러오지 못했습니다. 페이지를 새로고침해 주세요.'})
 </script></html>
