@@ -183,6 +183,16 @@ dialog form:has(>.popupBody){display:grid;grid-template-columns:minmax(0,1fr);gr
  .popupBody .fields{grid-template-columns:minmax(0,1fr)}
  .popupBody #choice .gFrame{height:150px}
 }
+
+/* Desktop map sizing leaves more room for the place list; mobile map is unchanged. */
+@media(min-width:1051px){
+ body.tripView #workspace:not(.places) .map{height:clamp(220px,calc(100dvh - 440px),480px)}
+ body.tripView #workspace:not(.places) #list{max-height:clamp(235px,35dvh,380px)}
+ body.tripView #workspace.places .map{height:clamp(300px,50dvh,480px);min-height:0}
+}
+.place a.googleSearch{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex-shrink:0;white-space:nowrap;border:1px solid #cdd9eb;background:#fff;color:#245ad5;border-radius:8px;padding:7px 9px;font-size:12px;font-weight:600;text-decoration:none}
+.place a.googleSearch:hover,.place a.googleSearch:focus-visible{background:#edf3ff;border-color:#9eb9ea}
+@media(max-width:700px){.place a.googleSearch{font-size:12px;padding:6px 7px}}
 </style>
 <header><div><span onclick="goHome()" id="logo"></span><span onclick="goHome()" class="brand">뚠커플</span><div class="tripTitle"><span class="sub">여행 아카이브</span><small id="tripMeta" hidden></small></div><button id="homeBtn" onclick="goHome()">여행 목록</button><small class="push" id="saved"></small><button class="outline" onclick="returnClassic()" id="classic">기존 화면</button><button class="outline" onclick="backup()" id="backup"></button></div></header>
 <main><section hidden><b></b><h1></h1><div class="row" id="dates"></div></section>
@@ -738,7 +748,7 @@ pts.filter(p=>p.on).forEach((p,i)=>{let list=numbers.get(p.id)||[];list.push(p);
 $('#list').innerHTML=filtered().slice().sort((a,b)=>(order.get(a.id)??1e9)-(order.get(b.id)??1e9)).map(p=>{
 let xs=seq.filter(o=>o.p.id===p.id).map(o=>o.x),tags=(numbers.get(p.id)||[]),label=xs.map(x=>dateShort(x.d)+(x.a==null?'':' '+time(x.a))).join(' · ')||(visibleLodgings().some(x=>x.pid===p.id)?'숙소':'일정 미배정')
 let badges=(tags.length===0&&visibleLodgings().some(x=>x.pid===p.id)?'<b class="routeNum" style="background:#9365df">H</b> ':'')+tags.slice(0,8).map(o=>`<b class="routeNum" style="background:${o.color}" title="${dateShort(o.day)}">${o.label}</b>`).join(' ')+(tags.length>8?' +'+(tags.length-8):'')
-return `<div class="place ${selected===p.id?'hot':''}" data-pin="${p.id}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${p.id}')"><button onclick="locate(${p.id},true)">${badges} ${esc(p.name)}<small>${esc(label)}</small></button><a href="${maps(p)}" target="_blank" rel="noopener">구글</a><button class="link" onclick="visitForm(trips.indexOf(db),-1,placeBy(${p.id}))">방문</button><button aria-label="핀 편집" onclick="pinForm(${p.id})">⋯</button></div>`
+return `<div class="place ${selected===p.id?'hot':''}" data-pin="${p.id}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${p.id}')"><button onclick="locate(${p.id},true)">${badges} ${esc(p.name)}<small>${esc(label)}</small></button><a class="googleSearch" href="${maps(p)}" target="_blank" rel="noopener">구글에서 검색</a><button aria-label="핀 편집" onclick="pinForm(${p.id})">⋯</button></div>`
 }).join('')||'<div class="pad muted">표시할 핀이 없습니다. 장소를 검색하거나 지도를 클릭해 핀을 추가하세요.</div>'
 draw();syncTrackingUI()
 }
