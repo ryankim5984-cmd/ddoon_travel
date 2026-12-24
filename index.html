@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#f3efe7" />
   <title>뚠커플의 여행 아카이브</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+  <link rel="prefetch" href="./planner.html?v=20261224-fastload1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root{
@@ -317,7 +315,12 @@
     #homeView,#detailView{display:none!important}
     #plannerBoot{position:fixed;inset:0;z-index:99998;display:grid;place-items:center;background:#f8f9fc;text-align:center;padding:24px}
     #plannerBoot[hidden],#plannerBootActions[hidden],body:has(#authGate:not(.hidden)) #plannerBoot{display:none!important}
-    .plannerBootCard{max-width:420px;display:grid;gap:14px;justify-items:center;color:#192943}
+    .plannerBootCard{max-width:420px;display:grid;gap:12px;justify-items:center;color:#192943;visibility:hidden}
+    #plannerBoot.waiting .plannerBootCard{visibility:visible}
+    .plannerSpinner{width:27px;height:27px;border:3px solid #e3e9f1;border-top-color:#4766a5;border-radius:50%;animation:plannerSpin .8s linear infinite}
+    #plannerBoot.failed .plannerSpinner{display:none}
+    @keyframes plannerSpin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){.plannerSpinner{animation:none}}
     .plannerBootCard h2{font-size:22px;margin:0}
     .plannerBootCard p{margin:0;color:#64748b;font-size:14px}
     .plannerBootCard .inline-row{justify-content:center}
@@ -328,7 +331,7 @@
   </style>
 </head>
 <body>
-<section id="plannerBoot"><div class="plannerBootCard"><h2>뚠커플 여행 아카이브</h2><p id="plannerBootStatus" role="status">여행 데이터를 불러오는 중입니다.</p><div class="inline-row" id="plannerBootActions" hidden><button class="btn" type="button" id="plannerRetry">다시 시도</button><button class="btn" type="button" id="plannerAccount">계정</button></div></div></section>
+<section id="plannerBoot"><div class="plannerBootCard"><div class="plannerSpinner" aria-hidden="true"></div><p id="plannerBootStatus" role="status">불러오는 중…</p><div class="inline-row" id="plannerBootActions" hidden><button class="btn" type="button" id="plannerRetry">다시 시도</button><button class="btn" type="button" id="plannerAccount">계정</button></div></div></section>
 <section class="auth-gate hidden" id="authGate">
   <div class="auth-card">
     <div class="eyebrow">JOURNEY ARCHIVE</div>
@@ -680,7 +683,9 @@
   let galleryObjectUrl = '';
   const CLOUD_DIRTY_KEY='coupleTravelArchive.cloudDirty.v1';
   const ACTIVE_SPACE_KEY='coupleTravelArchive.activeSpace.v1';
-  const cloud={client:null,user:null,spaceId:null,space:null,ready:false,syncing:false,syncTimer:null,channel:null,photoChannel:null,lastPushed:'',lastSyncAt:null,booting:null};
+  const cloud={client:null,user:null,spaceId:null,space:null,ready:false,syncing:false,syncTimer:null,channel:null,photoChannel:null,lastPushed:'',lastSyncAt:null,booting:null,plannerReady:false};
+  let coreEpoch=0;
+  function notifyPlanner(){window.dispatchEvent(new Event('travel-planner-state'))}
   const supabaseConfigured=()=>Boolean(CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_PUBLISHABLE_KEY&&window.supabase?.createClient);
   const isCloudReady=()=>Boolean(cloud.client&&cloud.user&&cloud.spaceId&&cloud.ready);
   const isLocalDirty=()=>localStorage.getItem(CLOUD_DIRTY_KEY)==='1';
@@ -778,7 +783,7 @@
     const body=layer.querySelector('.modal-scroll');
     if(body)body.scrollTop=0;
   }
-  function closeModal(id){ $('#'+id).classList.remove('open'); }
+  function closeModal(id){ $('#'+id).classList.remove('open'); if(id==='authModal'||id==='accountModal')notifyPlanner(); }
   function hasValidCoords(item){
     if(!item || item.lat === null || item.lng === null || item.lat === '' || item.lng === '' || item.lat === undefined || item.lng === undefined) return false;
     const lat=Number(item.lat), lng=Number(item.lng);
@@ -866,19 +871,56 @@
     ['#homeSyncStatus','#detailSyncStatus'].forEach(sel=>{const el=$(sel);if(!el)return;el.className=`sync-pill ${cls}`.trim();el.querySelector('.sync-text').textContent=label;if(detail)el.title=detail;});
     if($('#accountSyncText'))$('#accountSyncText').textContent=status==='synced'?'클라우드와 동기화됨':status==='syncing'?'클라우드 저장 중':status==='error'?'동기화 오류':status==='signedout'?'로그인이 필요합니다':'로컬 브라우저에 저장 중';
     if($('#accountSyncDetail'))$('#accountSyncDetail').textContent=detail||(cloud.lastSyncAt?`마지막 동기화: ${new Date(cloud.lastSyncAt).toLocaleString('ko-KR')}`:'현재 데이터는 이 브라우저에 저장됩니다.');
+    if(status==='error')notifyPlanner();
   }
   function renderAccountUI(){const signed=Boolean(cloud.user),email=cloud.user?.email||'로컬 모드';['#homeAccountBtn','#detailAccountBtn'].forEach(sel=>{const el=$(sel);if(el)el.textContent=signed?(cloud.user.user_metadata?.full_name||email.split('@')[0]||'계정'):'계정';});if($('#accountEmail'))$('#accountEmail').textContent=email;if($('#spaceName'))$('#spaceName').textContent=cloud.space?.name||'연결 안 됨';if($('#inviteCodeDisplay'))$('#inviteCodeDisplay').value=cloud.space?.invite_code||'';['#copyInviteBtn','#joinSpaceBtn','#pushLocalBtn','#pullCloudBtn','#logoutBtn'].forEach(sel=>{const el=$(sel);if(el)el.disabled=!signed;});if($('#spaceBox'))$('#spaceBox').classList.toggle('hidden',!signed);setSyncUI(supabaseConfigured()?(signed?(cloud.syncing?'syncing':(cloud.ready?'synced':'syncing')):'signedout'):'local');}
   function showAuthGate(show){if(!supabaseConfigured()){ $('#authGate')?.classList.add('hidden');return;}$('#authGate')?.classList.toggle('hidden',!show);if(show){$('#homeView')?.classList.add('hidden');$('#detailView')?.classList.add('hidden');}else if(currentView==='detail'&&currentTripId){$('#detailView')?.classList.remove('hidden')}else{$('#homeView')?.classList.remove('hidden')}}
   function openAccount(){if(!supabaseConfigured()){ $('#authLocalBanner')?.classList.add('show');openModal('authModal');return;}if(!cloud.user){openModal('authModal');return;}renderAccountUI();openModal('accountModal');}
-  async function handleAuthChange(event,session){cloud.user=session?.user||null;if(event==='PASSWORD_RECOVERY'){openModal('authModal');$('#passwordRecoveryBox')?.classList.remove('hidden');}if(cloud.user){showAuthGate(false);await bootCloudForUser();}else{cloud.ready=false;cloud.spaceId=null;cloud.space=null;teardownRealtime();showAuthGate(true);setSyncUI('signedout');renderAccountUI();}}
-  async function initSupabase(){if(!supabaseConfigured()){setSyncUI('local','Supabase 연결 전 로컬 모드입니다.');renderAccountUI();return;}cloud.client=window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});cloud.client.auth.onAuthStateChange((event,session)=>{if(event==='INITIAL_SESSION')return;setTimeout(()=>handleAuthChange(event,session).catch(err=>{console.error(err);setSyncUI('error',err.message||String(err));}),0);});const {data:{session}}=await cloud.client.auth.getSession();cloud.user=session?.user||null;showAuthGate(!cloud.user);renderAccountUI();if(cloud.user)await bootCloudForUser();}
+  async function handleAuthChange(event,session){
+    const oldId=cloud.user?.id,newUser=session?.user||null;
+    if(oldId!==newUser?.id){coreEpoch++;cloud.booting=null;cloud.plannerReady=false;cloud.ready=false;cloud.spaceId=null;cloud.space=null;clearTimeout(cloud.syncTimer);teardownRealtime();}
+    cloud.user=newUser;
+    if(event==='PASSWORD_RECOVERY'){openModal('authModal');$('#passwordRecoveryBox')?.classList.remove('hidden');}
+    if(cloud.user){
+      showAuthGate(false);
+      if(cloud.plannerReady&&isCloudReady()&&oldId===cloud.user.id){renderAccountUI();notifyPlanner();return;}
+      notifyPlanner();await bootCloudForUser();
+    }else{cloud.ready=false;cloud.plannerReady=false;cloud.spaceId=null;cloud.space=null;teardownRealtime();showAuthGate(true);setSyncUI('signedout');renderAccountUI();notifyPlanner();}
+  }
+  async function initSupabase(){if(!supabaseConfigured()){setSyncUI('local','Supabase 연결 전 로컬 모드입니다.');renderAccountUI();return;}cloud.client=window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});cloud.client.auth.onAuthStateChange((event,session)=>{if(event==='INITIAL_SESSION')return;setTimeout(()=>handleAuthChange(event,session).catch(err=>{console.error(err);setSyncUI('error',err.message||String(err));}),0);});const {data:{session}}=await cloud.client.auth.getSession();cloud.user=session?.user||null;showAuthGate(!cloud.user);renderAccountUI();notifyPlanner();if(cloud.user)await bootCloudForUser();}
   async function bootCloudForUser(){
     if(cloud.booting)return cloud.booting;
-    cloud.booting=(async()=>{try{setSyncUI('syncing','공유 공간을 확인하는 중입니다.');const stored=localStorage.getItem(ACTIVE_SPACE_KEY);let membership=null;if(stored){const {data}=await cloud.client.from('travel_space_members').select('space_id,role').eq('user_id',cloud.user.id).eq('space_id',stored).maybeSingle();membership=data||null;}if(!membership){const {data,error}=await cloud.client.from('travel_space_members').select('space_id,role,created_at').eq('user_id',cloud.user.id).order('created_at',{ascending:true}).limit(1);if(error)throw error;membership=data?.[0]||null;}if(!membership){const {data,error}=await cloud.client.rpc('create_travel_space',{p_name:'뚠커플의 여행 아카이브'});if(error)throw error;membership={space_id:data};}cloud.spaceId=membership.space_id;localStorage.setItem(ACTIVE_SPACE_KEY,cloud.spaceId);const {data:space,error:spaceErr}=await cloud.client.from('travel_spaces').select('id,name,invite_code,owner_id').eq('id',cloud.spaceId).single();if(spaceErr)throw spaceErr;cloud.space=space;cloud.ready=true;await initialCloudReconcile();await syncPhotosFromCloud();setupRealtime();renderAccountUI();setSyncUI('synced');renderAll();}catch(err){console.error('cloud boot failed',err);cloud.ready=false;setSyncUI('error',err.message||String(err));toast('클라우드 연결에 실패했습니다. Supabase 설정을 확인해주세요.');}})();
-    try{return await cloud.booting;}finally{cloud.booting=null;}
+    if(!cloud.user)return;
+    const epoch=++coreEpoch,userId=cloud.user.id,client=cloud.client;
+    const current=()=>epoch===coreEpoch&&cloud.user?.id===userId&&cloud.client===client;
+    const guard=()=>{if(!current())throw Error('계정 또는 공유 공간이 변경되었습니다.');};
+    cloud.plannerReady=false;cloud.ready=false;notifyPlanner();
+    const task=(async()=>{try{
+      setSyncUI('syncing','공유 공간을 확인하는 중입니다.');
+      const stored=localStorage.getItem(ACTIVE_SPACE_KEY);let membership=null;
+      if(stored){const {data}=await client.from('travel_space_members').select('space_id,role').eq('user_id',userId).eq('space_id',stored).maybeSingle();guard();membership=data||null;}
+      if(!membership){const {data,error}=await client.from('travel_space_members').select('space_id,role,created_at').eq('user_id',userId).order('created_at',{ascending:true}).limit(1);guard();if(error)throw error;membership=data?.[0]||null;}
+      if(!membership){const {data,error}=await client.rpc('create_travel_space',{p_name:'뚠커플의 여행 아카이브'});guard();if(error)throw error;membership={space_id:data};}
+      const spaceId=membership.space_id;
+      // Once membership is verified, metadata and archive payload are independent reads.
+      const [spaceReply,archiveReply]=await Promise.all([
+        client.from('travel_spaces').select('id,name,invite_code,owner_id').eq('id',spaceId).single(),
+        client.from('travel_archives').select('payload,updated_at').eq('space_id',spaceId).maybeSingle()
+      ]);
+      guard();if(spaceReply.error)throw spaceReply.error;
+      cloud.spaceId=spaceId;cloud.space=spaceReply.data;localStorage.setItem(ACTIVE_SPACE_KEY,spaceId);cloud.ready=true;
+      await initialCloudReconcile(archiveReply,current);guard();
+      setupRealtime();renderAccountUI();setSyncUI('synced');
+      // Only the authenticated, reconciled core archive gates the new interface.
+      cloud.plannerReady=true;notifyPlanner();
+      queuePhotoSync().catch(err=>{if(current()){console.warn('Photo sync:',err.message||err);setSyncUI('error','사진 동기화 실패: '+(err.message||err));}});
+    }catch(err){if(current()){console.error('cloud boot failed',err);cloud.ready=false;cloud.plannerReady=false;setSyncUI('error',err.message||String(err));toast('클라우드 연결에 실패했습니다. Supabase 설정을 확인해주세요.');notifyPlanner();}}})();
+    cloud.booting=task;
+    try{return await task;}finally{if(cloud.booting===task)cloud.booting=null;}
   }
-  async function initialCloudReconcile(){
-    const {data,error}=await cloud.client.from('travel_archives').select('payload,updated_at').eq('space_id',cloud.spaceId).maybeSingle();
+  async function initialCloudReconcile(reply,current=()=>true){
+    const {data,error}=reply??await cloud.client.from('travel_archives').select('payload,updated_at').eq('space_id',cloud.spaceId).maybeSingle();
+    if(!current())throw Error('공유 공간이 변경되었습니다.');
     if(error)throw error;
     const remote=data?.payload;
     const localHas=Boolean(state.trips.length||state.items.length||state.expenses.length);
@@ -886,6 +928,7 @@
 
     if(!remoteHas){
       await cloudPushArchive(true);
+      if(!current())throw Error('공유 공간이 변경되었습니다.');
       await migrateLocalPhotosToCloud();
       return;
     }
@@ -899,6 +942,7 @@
       const useLocal=confirm('이 브라우저에 아직 클라우드에 저장되지 않은 변경사항이 있습니다.\n\n확인: 현재 브라우저 기록을 클라우드에 올리기\n취소: 클라우드 기록을 불러오기');
       if(useLocal){
         await cloudPushArchive(true);
+        if(!current())throw Error('공유 공간이 변경되었습니다.');
         await migrateLocalPhotosToCloud();
         return;
       }
@@ -911,14 +955,12 @@
   }
   function scheduleCloudSync(){if(!isCloudReady())return;clearTimeout(cloud.syncTimer);cloud.syncTimer=setTimeout(()=>cloudPushArchive().catch(err=>{console.error(err);setSyncUI('error',err.message||String(err));}),650);}
   async function cloudPushArchive(force=false){if(!isCloudReady())return false;const payload=cloudPayload(),serialized=stableSerialize(payload);if(!force&&serialized===cloud.lastPushed&&!isLocalDirty())return true;cloud.syncing=true;setSyncUI('syncing');const {error}=await cloud.client.from('travel_archives').upsert({space_id:cloud.spaceId,payload,updated_by:cloud.user.id,updated_at:new Date().toISOString()},{onConflict:'space_id'});cloud.syncing=false;if(error){setSyncUI('error',error.message);throw error;}cloud.lastPushed=serialized;cloud.lastSyncAt=new Date().toISOString();setLocalDirty(false);setSyncUI('synced');renderAccountUI();return true;}
-  async function cloudPullArchive(){if(!isCloudReady())return;setSyncUI('syncing');const {data,error}=await cloud.client.from('travel_archives').select('payload,updated_at').eq('space_id',cloud.spaceId).single();if(error){setSyncUI('error',error.message);throw error;}if(data?.payload)applyCloudPayload(data.payload);setLocalDirty(false);cloud.lastPushed=stableSerialize(cloudPayload());cloud.lastSyncAt=data.updated_at||new Date().toISOString();await syncPhotosFromCloud();setSyncUI('synced');toast('클라우드 기록을 새로 불러왔습니다.');}
+  async function cloudPullArchive(){if(!isCloudReady())return;setSyncUI('syncing');const {data,error}=await cloud.client.from('travel_archives').select('payload,updated_at').eq('space_id',cloud.spaceId).single();if(error){setSyncUI('error',error.message);throw error;}if(data?.payload)applyCloudPayload(data.payload);setLocalDirty(false);cloud.lastPushed=stableSerialize(cloudPayload());cloud.lastSyncAt=data.updated_at||new Date().toISOString();await queuePhotoSync();setSyncUI('synced');toast('클라우드 기록을 새로 불러왔습니다.');}
   function teardownRealtime(){if(!cloud.client)return;if(cloud.channel){cloud.client.removeChannel(cloud.channel);cloud.channel=null;}if(cloud.photoChannel){cloud.client.removeChannel(cloud.photoChannel);cloud.photoChannel=null;}}
-  function setupRealtime(){teardownRealtime();if(!isCloudReady())return;cloud.channel=cloud.client.channel(`travel-archive-${cloud.spaceId}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'travel_archives',filter:`space_id=eq.${cloud.spaceId}`},payload=>{if(cloud.syncing||isLocalDirty())return;const remote=payload.new?.payload;if(!remote)return;const serialized=stableSerialize(remote);if(serialized===cloud.lastPushed)return;applyCloudPayload(remote);cloud.lastPushed=serialized;cloud.lastSyncAt=payload.new?.updated_at||new Date().toISOString();setSyncUI('synced','다른 기기의 변경사항을 반영했습니다.');toast('다른 기기의 변경사항을 반영했습니다.');}).subscribe();cloud.photoChannel=cloud.client.channel(`travel-photos-${cloud.spaceId}`).on('postgres_changes',{event:'*',schema:'public',table:'travel_photos',filter:`space_id=eq.${cloud.spaceId}`},()=>syncPhotosFromCloud().then(()=>{renderTimeline();renderPhotos();renderHero();})).subscribe();}
-  async function joinSpaceByCode(code){if(!cloud.user||!code.trim())return;const {data,error}=await cloud.client.rpc('join_travel_space',{p_invite_code:code.trim().toUpperCase()});if(error)throw error;cloud.spaceId=data;localStorage.setItem(ACTIVE_SPACE_KEY,data);cloud.ready=false;teardownRealtime();await bootCloudForUser();closeModal('accountModal');toast('공유 아카이브에 참여했습니다.');}
+  function setupRealtime(){teardownRealtime();if(!isCloudReady())return;cloud.channel=cloud.client.channel(`travel-archive-${cloud.spaceId}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'travel_archives',filter:`space_id=eq.${cloud.spaceId}`},payload=>{if(cloud.syncing||isLocalDirty())return;const remote=payload.new?.payload;if(!remote)return;const serialized=stableSerialize(remote);if(serialized===cloud.lastPushed)return;applyCloudPayload(remote);cloud.lastPushed=serialized;cloud.lastSyncAt=payload.new?.updated_at||new Date().toISOString();setSyncUI('synced','다른 기기의 변경사항을 반영했습니다.');toast('다른 기기의 변경사항을 반영했습니다.');}).subscribe();cloud.photoChannel=cloud.client.channel(`travel-photos-${cloud.spaceId}`).on('postgres_changes',{event:'*',schema:'public',table:'travel_photos',filter:`space_id=eq.${cloud.spaceId}`},()=>queuePhotoSync().catch(err=>console.warn('Photo sync:',err.message||err))).subscribe();}
+  async function joinSpaceByCode(code){if(!cloud.user||!code.trim())return;const {data,error}=await cloud.client.rpc('join_travel_space',{p_invite_code:code.trim().toUpperCase()});if(error)throw error;cloud.spaceId=data;localStorage.setItem(ACTIVE_SPACE_KEY,data);coreEpoch++;cloud.booting=null;cloud.ready=false;cloud.plannerReady=false;teardownRealtime();notifyPlanner();await bootCloudForUser();closeModal('accountModal');toast('공유 아카이브에 참여했습니다.');}
 
-  function renderAll(){
-    renderHome(); renderTripSelect(); renderHero(); renderDayPills(); renderTimeline(); renderExpenseForms(); renderExpenses(); renderMapFilters(); renderMapMarkers(); renderPhotos();
-  }
+  function renderAll(){/* Legacy DOM is intentionally not rendered. The planner owns the archive UI. */}
 
   function showHome(){
     currentView='home';
@@ -1462,7 +1504,40 @@
   };
   async function syncPhotoToCloud(photo){if(!isCloudReady()||!photo)return;const path=photo.cloudPath||`${cloud.spaceId}/${photo.tripId}/${photo.id}.webp`;if(photo.blob&&!photo.cloudPath){const {error:upErr}=await cloud.client.storage.from('travel-photos').upload(path,photo.blob,{contentType:photo.type||'image/webp',upsert:true,cacheControl:'3600'});if(upErr)throw upErr;}const now=new Date().toISOString();const {error}=await cloud.client.from('travel_photos').upsert({id:photo.id,space_id:cloud.spaceId,trip_id:photo.tripId,item_id:photo.itemId||null,photo_date:photo.date||null,caption:photo.caption||'',file_name:photo.name||'photo.webp',storage_path:path,content_type:photo.type||'image/webp',size_bytes:photo.size||photo.blob?.size||0,created_at:photo.createdAt||now,updated_at:now},{onConflict:'id'});if(error)throw error;photo.cloudPath=path;photo.spaceId=cloud.spaceId;photo.syncedAt=now;await photoDB.localPut(photo);}
   async function migrateLocalPhotosToCloud(){if(!isCloudReady())return;const tripIds=new Set(state.trips.map(t=>t.id));const rows=(await photoDB.getAll()).filter(p=>tripIds.has(p.tripId)&&(!p.cloudPath||p.spaceId!==cloud.spaceId));if(!rows.length)return;setSyncUI('syncing',`사진 ${rows.length}장 업로드 중`);for(const p of rows)await syncPhotoToCloud({...p,cloudPath:'',spaceId:cloud.spaceId});setSyncUI('synced');toast(`로컬 사진 ${rows.length}장을 클라우드에 저장했습니다.`);}
-  async function syncPhotosFromCloud(){if(!isCloudReady())return;const {data,error}=await cloud.client.from('travel_photos').select('*').eq('space_id',cloud.spaceId);if(error)throw error;const remote=data||[],remoteIds=new Set(remote.map(r=>r.id)),local=await photoDB.getAll(),localMap=new Map(local.map(p=>[p.id,p]));for(const r of remote){let p=localMap.get(r.id);if(!p?.blob){const {data:blob,error:dlErr}=await cloud.client.storage.from('travel-photos').download(r.storage_path);if(dlErr){console.warn('photo download failed',r.id,dlErr);continue;}p={id:r.id,tripId:r.trip_id,date:r.photo_date,itemId:r.item_id||'',caption:r.caption||'',name:r.file_name||'photo.webp',type:r.content_type||blob.type,size:r.size_bytes||blob.size,createdAt:r.created_at,blob,cloudPath:r.storage_path,spaceId:cloud.spaceId,syncedAt:r.updated_at};}else{p={...p,tripId:r.trip_id,date:r.photo_date,itemId:r.item_id||'',caption:r.caption||'',cloudPath:r.storage_path,spaceId:cloud.spaceId,syncedAt:r.updated_at};}await photoDB.localPut(p);}for(const p of local){if(p.spaceId===cloud.spaceId&&p.cloudPath&&!remoteIds.has(p.id))await photoDB.localDelete(p.id);}}
+  function photoScope(){return isCloudReady()?cloud.spaceId+':'+cloud.user.id:null;}
+  const photoJobs=new Map();
+  function queuePhotoSync(){
+    const scope=photoScope();if(!scope)return Promise.resolve();
+    if(photoJobs.has(scope)){const pending=photoJobs.get(scope);pending.again=true;return pending.promise;}
+    const job={again:false,promise:null};
+    job.promise=Promise.resolve().then(async()=>{
+      do{job.again=false;if(scope!==photoScope())return;await syncPhotosFromCloud();}while(job.again&&scope===photoScope());
+    }).finally(()=>{if(photoJobs.get(scope)===job)photoJobs.delete(scope);});
+    photoJobs.set(scope,job);return job.promise;
+  }
+  async function syncPhotosFromCloud(){
+    const scope=photoScope();if(!scope)return;
+    const spaceId=cloud.spaceId,client=cloud.client,active=()=>scope===photoScope()&&client===cloud.client;
+    const [{data,error},local]=await Promise.all([client.from('travel_photos').select('*').eq('space_id',spaceId),photoDB.getAll()]);
+    if(!active())return;if(error)throw error;
+    const remote=data||[],remoteIds=new Set(remote.map(r=>r.id)),localMap=new Map(local.map(p=>[p.id,p]));
+    for(const r of remote){
+      if(!active())return;
+      let p=localMap.get(r.id);
+      if(!p?.blob||(p.spaceId&&p.spaceId!==spaceId)){
+        const {data:blob,error:dlErr}=await client.storage.from('travel-photos').download(r.storage_path);
+        if(!active())return;
+        if(dlErr){console.warn('photo download failed',r.id,dlErr);continue;}
+        p={id:r.id,tripId:r.trip_id,date:r.photo_date,itemId:r.item_id||'',caption:r.caption||'',name:r.file_name||'photo.webp',type:r.content_type||blob.type,size:r.size_bytes||blob.size,createdAt:r.created_at,blob,cloudPath:r.storage_path,spaceId,syncedAt:r.updated_at};
+      }else{
+        // Skip unchanged cached photos rather than rewriting every blob at startup.
+        if(p.spaceId===spaceId&&p.cloudPath===r.storage_path&&p.syncedAt===r.updated_at)continue;
+        p={...p,tripId:r.trip_id,date:r.photo_date,itemId:r.item_id||'',caption:r.caption||'',cloudPath:r.storage_path,spaceId,syncedAt:r.updated_at};
+      }
+      if(!active())return;await photoDB.localPut(p);
+    }
+    for(const p of local){if(!active())return;if(p.spaceId===spaceId&&p.cloudPath&&!remoteIds.has(p.id))await photoDB.localDelete(p.id);}
+  }
 
 
   function backup(){
@@ -1522,8 +1597,8 @@
   $('#tripSelect').onchange=e=>{const id=e.target.value||null;if(id)openTripView(id)};
   $$('.tab').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;renderTabs()});
   $$('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='galleryModal'&&galleryObjectUrl){URL.revokeObjectURL(galleryObjectUrl);galleryObjectUrl=''}closeModal(b.dataset.close)});
-  function closeOpenModalElement(el){if(!el)return;if(el.id==='galleryModal'&&galleryObjectUrl){URL.revokeObjectURL(galleryObjectUrl);galleryObjectUrl='';$('#galleryImage').removeAttribute('src');}el.classList.remove('open');}
-  $$('.modal-backdrop').forEach(bg=>bg.addEventListener('mousedown',e=>{if(e.target===bg)closeOpenModalElement(bg)}));
+  function closeOpenModalElement(el){if(!el)return;if(el.id==='galleryModal'&&galleryObjectUrl){URL.revokeObjectURL(galleryObjectUrl);galleryObjectUrl='';$('#galleryImage').removeAttribute('src');}el.classList.remove('open');if(el.id==='authModal'||el.id==='accountModal')notifyPlanner();}
+  $('.modal-backdrop').forEach(bg=>bg.addEventListener('mousedown',e=>{if(e.target===bg)closeOpenModalElement(bg)}));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.modal-backdrop.open').forEach(closeOpenModalElement)});
   window.addEventListener('wheel',()=>{armScrollMapTracking();scheduleMapFocusFromScroll()},{passive:true});
   window.addEventListener('touchmove',()=>{armScrollMapTracking();scheduleMapFocusFromScroll()},{passive:true});
@@ -1536,52 +1611,50 @@
     }
   });
 
-  window.initGoogleMaps=async function(){
-    try{
-      const {Map}=await google.maps.importLibrary('maps');
-      map=new Map($('#map'),{center:{lat:36.2,lng:138.2},zoom:5,mapId:CONFIG.GOOGLE_MAP_ID,gestureHandling:'greedy',streetViewControl:false,mapTypeControl:false,fullscreenControl:false}); $('#mapPlaceholder').classList.add('hidden');
-      map.addListener('zoom_changed',()=>updateMapDebug());
-      map.addListener('idle',()=>updateMapDebug());
-      updateMapDebug('');
-      const {Place}=await google.maps.importLibrary('places');
-      PlaceSearchClass=Place;
-      $('#placeSearchHelp').textContent='장소명을 입력하고 검색하세요. 최대 20개 결과를 스크롤해서 확인할 수 있으며, 선택하면 지도 위치가 자동 저장됩니다.';
-      renderMapMarkers();
-    }catch(e){console.error('Google Maps init failed',e);toast('Google Maps를 불러오지 못했습니다.');}
-  };
+  // The hidden legacy screen never constructs a Google Map. The planner imports the SDK itself.
+  window.initGoogleMaps=function(){};
 
+  let mapsLoading=false;
   function loadGoogleMaps(){
-    if(!CONFIG.GOOGLE_MAPS_API_KEY)return;
-    const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(CONFIG.GOOGLE_MAPS_API_KEY)}&libraries=places,marker&v=weekly&loading=async&callback=initGoogleMaps`;s.async=true;s.defer=true;document.head.appendChild(s);
+    if(!CONFIG.GOOGLE_MAPS_API_KEY||mapsLoading||window.google?.maps?.importLibrary)return;
+    mapsLoading=true;
+    const script=document.createElement('script');script.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(CONFIG.GOOGLE_MAPS_API_KEY)}&libraries=places,marker&v=weekly&loading=async&callback=initGoogleMaps`;script.async=true;script.defer=true;
+    script.onerror=()=>{mapsLoading=false;script.remove();};
+    document.head.appendChild(script);
   }
 
   // Sign-in, cloud sync and the Maps SDK are the host; the planner is the only visible archive.
   if (window.top === window.self) {
-    let frame, rev=0, last='', scope='', mountTime=Date.now();
+    let frame,rev=0,last='',scope='',mountTime=Date.now(),notices=[],seenUser=null;
     const boot=$('#plannerBoot'),bootStatus=$('#plannerBootStatus'),bootActions=$('#plannerBootActions');
     $('#plannerRetry').onclick=()=>location.reload();
     $('#plannerAccount').onclick=()=>openAccount();
-    function detach(){frame?.remove();frame=null;document.body.style.overflow='';boot.hidden=false;mountTime=Date.now();}
-    function checked(){return isCloudReady()&&scope===cloud.spaceId+':'+cloud.user.id}
+    function resetNotice(){
+      notices.forEach(clearTimeout);mountTime=Date.now();boot.classList.remove('waiting','failed');bootActions.hidden=true;
+      notices=[setTimeout(updateBoot,1000),setTimeout(updateBoot,12000)];
+    }
+    function detach(){frame?.remove();frame=null;document.body.style.overflow='';boot.hidden=false;resetNotice();}
+    function checked(){return cloud.plannerReady&&isCloudReady()&&scope===cloud.spaceId+':'+cloud.user.id}
     function updateBoot(){
-      if(boot.hidden)return
-      const sync=$('#homeSyncStatus'),failed=sync?.classList.contains('error'),slow=Date.now()-mountTime>12000;
-      bootStatus.textContent=failed?'동기화에 실패했습니다. 계정 상태를 확인해 주세요.':slow?'연결이 지연되고 있습니다. 잠시 기다리거나 다시 시도해 주세요.':'여행 데이터를 불러오는 중입니다.';
-      bootActions.hidden=!(failed||slow)
+      if(boot.hidden)return;
+      const sync=$('#homeSyncStatus'),failed=sync?.classList.contains('error'),elapsed=Date.now()-mountTime,slow=elapsed>=12000;
+      boot.classList.toggle('waiting',Boolean(failed)||elapsed>=1000);
+      boot.classList.toggle('failed',Boolean(failed));
+      bootStatus.textContent=failed?'동기화에 실패했습니다. 계정 상태를 확인해 주세요.':slow?'연결이 지연되고 있습니다.':'불러오는 중…';
+      bootActions.hidden=!(failed||slow);
     }
     function refreshPlanner(){
-      updateBoot();
-      if(!isCloudReady()||!cloud.user||cloud.booting||!$('#authGate').classList.contains('hidden')){
-        if(frame&&!isCloudReady())detach()
-        return
+      const uid=cloud.user?.id||null;if(uid!==seenUser){seenUser=uid;resetNotice();}
+      if(!cloud.plannerReady||!isCloudReady()||!$('#authGate').classList.contains('hidden')){
+        if(frame)detach();updateBoot();return;
       }
-      if(!checked()){detach();scope=cloud.spaceId+':'+cloud.user.id;last='';rev++}
-      if($('#authModal')?.classList.contains('open'))return
-      if(frame)return
+      const nextScope=cloud.spaceId+':'+cloud.user.id;
+      if(scope!==nextScope){if(frame)detach();scope=nextScope;last='';rev++;}
+      if($('#authModal')?.classList.contains('open')||frame){updateBoot();return;}
       frame=document.createElement('iframe');
       frame.title='뚠커플 여행 플래너';frame.style='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#f8f9fc;visibility:hidden';
-      frame.src='./planner.html?v=20261224-newhome1';
-      document.body.append(frame)
+      frame.src='./planner.html?v=20261224-fastload1';
+      document.body.append(frame);updateBoot();
     }
     function stamp(){
       const json=JSON.stringify(cloudPayload())
@@ -1603,17 +1676,21 @@
         }catch(e){Object.assign(state,old);throw e}
         return stamp()
       },
-      ready(){if(frame&&checked()){frame.style.visibility='visible';document.body.style.overflow='hidden';boot.hidden=true}},
+      ready(){if(frame&&checked()){frame.style.visibility='visible';document.body.style.overflow='hidden';boot.hidden=true;notices.forEach(clearTimeout)}},
       account(){openAccount()},
+      maps(){loadGoogleMaps()},
       status(){return $('#homeSyncStatus .sync-text')?.textContent||''}
     }
-    setInterval(refreshPlanner,800)
+    window.addEventListener('travel-planner-state',refreshPlanner);
+    resetNotice();refreshPlanner();
     window.addEventListener('pagehide',()=>{if(isCloudReady()&&isLocalDirty()&&!cloud.syncing){clearTimeout(cloud.syncTimer);cloudPushArchive().catch(()=>{})}})
   }else $('#plannerBoot').hidden=true;
 
-  renderAll(); renderTabs(); showHome(); loadGoogleMaps();
-  if(!supabaseConfigured())$('#authLocalBanner')?.classList.add('show');
-  initSupabase().catch(err=>{console.error(err);setSyncUI('error',err.message||String(err));});
+  if(window.top!==window.self)loadGoogleMaps();
+  if(window.top===window.self){
+    if(!supabaseConfigured())$('#authLocalBanner')?.classList.add('show');
+    initSupabase().catch(err=>{console.error(err);setSyncUI('error',err.message||String(err));notifyPlanner();});
+  }
 })();
 </script>
 </body>
