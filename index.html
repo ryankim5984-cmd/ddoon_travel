@@ -312,9 +312,23 @@
     }
     .modal-backdrop.open~.toast{bottom:auto;top:calc(var(--view-top) + 12px)}
     @media(max-width:360px){.item-actions{display:grid;grid-template-columns:1fr auto auto}.move-actions{grid-row:1/3;flex-direction:column;gap:4px}.item-action-row:not(.move-actions){grid-column:2/-1}}
+
+    /* The planner is the only visible archive; retain the original auth/data host. */
+    #homeView,#detailView{display:none!important}
+    #plannerBoot{position:fixed;inset:0;z-index:99998;display:grid;place-items:center;background:#f8f9fc;text-align:center;padding:24px}
+    #plannerBoot[hidden],#plannerBootActions[hidden],body:has(#authGate:not(.hidden)) #plannerBoot{display:none!important}
+    .plannerBootCard{max-width:420px;display:grid;gap:14px;justify-items:center;color:#192943}
+    .plannerBootCard h2{font-size:22px;margin:0}
+    .plannerBootCard p{margin:0;color:#64748b;font-size:14px}
+    .plannerBootCard .inline-row{justify-content:center}
+    #authGate{z-index:100010}
+    #accountModal{z-index:100020}
+    #authModal{z-index:100030}
+    #toast{z-index:100040}
   </style>
 </head>
 <body>
+<section id="plannerBoot"><div class="plannerBootCard"><h2>뚠커플 여행 아카이브</h2><p id="plannerBootStatus" role="status">여행 데이터를 불러오는 중입니다.</p><div class="inline-row" id="plannerBootActions" hidden><button class="btn" type="button" id="plannerRetry">다시 시도</button><button class="btn" type="button" id="plannerAccount">계정</button></div></div></section>
 <section class="auth-gate hidden" id="authGate">
   <div class="auth-card">
     <div class="eyebrow">JOURNEY ARCHIVE</div>
@@ -1541,25 +1555,32 @@
     const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(CONFIG.GOOGLE_MAPS_API_KEY)}&libraries=places,marker&v=weekly&loading=async&callback=initGoogleMaps`;s.async=true;s.defer=true;document.head.appendChild(s);
   }
 
-  // Keep the existing sign-in, shared space and legacy view as the host.
+  // Sign-in, cloud sync and the Maps SDK are the host; the planner is the only visible archive.
   if (window.top === window.self) {
-    let frame, rev=0, last='', scope='', classic=location.hash==='#classic';
-    const shellButton=document.createElement('button');
-    shellButton.type='button';shellButton.className='btn primary';shellButton.textContent='새 일정표';
-    document.querySelector('.home-actions').prepend(shellButton);
-    function detach(){frame?.remove();frame=null;document.body.style.overflow='';}
+    let frame, rev=0, last='', scope='', mountTime=Date.now();
+    const boot=$('#plannerBoot'),bootStatus=$('#plannerBootStatus'),bootActions=$('#plannerBootActions');
+    $('#plannerRetry').onclick=()=>location.reload();
+    $('#plannerAccount').onclick=()=>openAccount();
+    function detach(){frame?.remove();frame=null;document.body.style.overflow='';boot.hidden=false;mountTime=Date.now();}
     function checked(){return isCloudReady()&&scope===cloud.spaceId+':'+cloud.user.id}
+    function updateBoot(){
+      if(boot.hidden)return
+      const sync=$('#homeSyncStatus'),failed=sync?.classList.contains('error'),slow=Date.now()-mountTime>12000;
+      bootStatus.textContent=failed?'동기화에 실패했습니다. 계정 상태를 확인해 주세요.':slow?'연결이 지연되고 있습니다. 잠시 기다리거나 다시 시도해 주세요.':'여행 데이터를 불러오는 중입니다.';
+      bootActions.hidden=!(failed||slow)
+    }
     function refreshPlanner(){
+      updateBoot();
       if(!isCloudReady()||!cloud.user||cloud.booting||!$('#authGate').classList.contains('hidden')){
-        if(!isCloudReady())detach()
+        if(frame&&!isCloudReady())detach()
         return
       }
       if(!checked()){detach();scope=cloud.spaceId+':'+cloud.user.id;last='';rev++}
-      if(classic||$('#authModal')?.classList.contains('open'))return
+      if($('#authModal')?.classList.contains('open'))return
       if(frame)return
       frame=document.createElement('iframe');
       frame.title='뚠커플 여행 플래너';frame.style='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#f8f9fc;visibility:hidden';
-      frame.src='./planner.html?v=20261224-compactmap1';
+      frame.src='./planner.html?v=20261224-newhome1';
       document.body.append(frame)
     }
     function stamp(){
@@ -1582,14 +1603,13 @@
         }catch(e){Object.assign(state,old);throw e}
         return stamp()
       },
-      ready(){if(frame&&checked()){frame.style.visibility='visible';document.body.style.overflow='hidden'}},
-      classic(){classic=true;detach();showHome();renderAll()},
+      ready(){if(frame&&checked()){frame.style.visibility='visible';document.body.style.overflow='hidden';boot.hidden=true}},
+      account(){openAccount()},
       status(){return $('#homeSyncStatus .sync-text')?.textContent||''}
     }
-    shellButton.onclick=()=>{classic=false;refreshPlanner()}
     setInterval(refreshPlanner,800)
     window.addEventListener('pagehide',()=>{if(isCloudReady()&&isLocalDirty()&&!cloud.syncing){clearTimeout(cloud.syncTimer);cloudPushArchive().catch(()=>{})}})
-  }
+  }else $('#plannerBoot').hidden=true;
 
   renderAll(); renderTabs(); showHome(); loadGoogleMaps();
   if(!supabaseConfigured())$('#authLocalBanner')?.classList.add('show');
