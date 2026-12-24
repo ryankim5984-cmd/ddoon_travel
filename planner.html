@@ -101,8 +101,13 @@ body.tripView #workspace{gap:12px}
 body.tripView #workspace>aside{margin-top:6px}
 body.tripView .grid{height:max(400px,calc(100dvh - 163px));max-height:none}
 body.tripView #workspace:not(.places) .map{height:clamp(280px,calc(100dvh - 310px),640px)}
-body.tripView .head,.corner{height:51px}
-body.tripView .hotel,.bed{top:51px;height:31px}
+body.tripView .grid{--date-head-height:51px}
+body.tripView .grid:has(.head .undated){--date-head-height:64px}
+body.tripView .grid .head,body.tripView .grid .corner{height:var(--date-head-height);min-height:var(--date-head-height)}
+body.tripView .grid .head{gap:2px;padding:3px 2px}
+body.tripView .grid .head>span,body.tripView .grid .head>b{flex:0 0 auto;line-height:17px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.tripView .grid .head>.undated{flex:0 0 auto;line-height:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 4px}
+body.tripView .grid .hotel,body.tripView .grid .bed{top:var(--date-head-height);height:31px}
 .head.chosen{background:#e5efff}
 .head:hover{background:#eaf2ff}
 .mapScope{display:inline-block;padding:6px 9px;background:#eef3fb;color:#314e7c;font-size:13px;font-weight:700;border-radius:8px;white-space:nowrap}
