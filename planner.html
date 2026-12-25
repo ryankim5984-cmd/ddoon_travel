@@ -195,11 +195,26 @@ dialog.mobilePopup[open]{
  width:var(--popup-width,calc(100% - 24px));max-width:none;max-height:var(--popup-height,90dvh);
  padding:0;border:0;overflow:hidden;box-sizing:border-box;border-radius:14px;background:#fff;
 }
-dialog.mobilePopup form{display:flex;flex-direction:column;gap:0;min-height:0;max-height:var(--popup-height,90dvh);overflow:hidden}
+dialog.mobilePopup form{display:flex;flex-direction:column;gap:0;min-width:0;width:100%;max-width:100%;min-height:0;max-height:var(--popup-height,90dvh);overflow:hidden}
 dialog.mobilePopup[data-keyboard] form{height:var(--popup-height,90dvh)}
 dialog.mobilePopup .popupHeader,dialog.mobilePopup .popupFooter{flex:0 0 auto;padding:10px 14px}
-dialog.mobilePopup .popupBody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scroll-behavior:auto;scroll-padding:12px 0;-webkit-overflow-scrolling:touch;padding:12px 14px}
-dialog.mobilePopup :is(input,textarea,select){font-size:16px!important}
+/* Do not allow Safari to create a horizontally scrollable form from intrinsic
+   widths of native time/date/file/select widgets. Keep a single bounded column. */
+dialog.mobilePopup .popupBody{flex:1 1 auto;width:100%;max-width:100%;min-width:0;min-height:0;grid-template-columns:minmax(0,1fr);overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;overscroll-behavior-y:contain;touch-action:pan-y;overflow-anchor:none;scroll-behavior:auto;scroll-padding:12px 0;padding:12px 14px;box-sizing:border-box}
+dialog.mobilePopup .popupBody>*{min-width:0;max-width:100%;width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+dialog.mobilePopup .popupBody :is(.fields,label,.placePicker,.picked,#choice,#editResults,#docs){min-width:0;max-width:100%;box-sizing:border-box}
+dialog.mobilePopup .popupBody .fields{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:480px){dialog.mobilePopup .popupBody .fields{grid-template-columns:minmax(0,1fr)}}
+dialog.mobilePopup .popupBody .row{min-width:0;max-width:100%}
+dialog.mobilePopup .popupBody :is(input,textarea,select){font-size:16px!important;min-width:0;min-inline-size:0;max-width:100%;max-inline-size:100%;box-sizing:border-box}
+dialog.mobilePopup .popupBody :is(label>input,label>textarea,label>select){width:100%;inline-size:100%}
+dialog.mobilePopup .popupBody :is(input[type=date],input[type=time]){-webkit-appearance:none;appearance:none;min-inline-size:0;width:100%;max-width:100%;overflow:hidden}
+dialog.mobilePopup .popupBody :is(input[type=date],input[type=time])::-webkit-date-and-time-value{min-width:0;text-align:left;margin:0}
+dialog.mobilePopup .popupBody input[type=file]{width:100%;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis}
+dialog.mobilePopup .popupBody textarea{resize:vertical}
+dialog.mobilePopup .popupBody .placePicker .row input{flex:1 1 0%;width:0;min-width:0}
+dialog.mobilePopup .popupBody .placePicker .row button{flex:0 0 auto}
+dialog.mobilePopup .popupBody :is(#editResults,#choice,#docs) :is(img,iframe){width:100%;max-width:100%}
 dialog.mobilePopup[data-compact] :is(.popupHeader,.popupFooter){padding:5px 10px}
 dialog.mobilePopup[data-compact] .popupHeader h2{font-size:17px}
 dialog.mobilePopup[data-compact] .popupFooter button{padding:7px 10px}
@@ -534,10 +549,20 @@ function keepPopupFieldVisible(){
  else if(a.top<b.top+10)body.scrollTop+=a.top-b.top-10
  // Never scroll the document or call scrollIntoView on the focused field.
 }
+function lockPopupHorizontalScroll(){
+ if(!dialog.open||!dialog.classList.contains('mobilePopup'))return
+ // overflow-x:hidden still permits programmatic horizontal scrolling. Safari
+ // can move a hidden scroll axis while focusing native controls; reset only x.
+ const body=dialog.querySelector('.popupBody')
+ for(const el of [dialog,form,body])if(el&&el.scrollLeft!==0)el.scrollLeft=0
+}
+dialog.addEventListener('scroll',e=>{
+ if(e.target===dialog||e.target===form||e.target===dialog.querySelector('.popupBody'))lockPopupHorizontalScroll()
+},{capture:true,passive:true})
 function refreshOpenPopup(){
  if(!dialog.open||!dialog.querySelector('.popupBody'))return
  if(popupRaf)return
- popupRaf=requestAnimationFrame(()=>{popupRaf=0;if(!dialog.open)return;syncPopupViewport();keepPopupFieldVisible()})
+ popupRaf=requestAnimationFrame(()=>{popupRaf=0;if(!dialog.open)return;syncPopupViewport();lockPopupHorizontalScroll();keepPopupFieldVisible();lockPopupHorizontalScroll()})
 }
 function settlePopup(){
  popupTimers.forEach(clearTimeout)
@@ -597,7 +622,7 @@ function popup(title,html,fn,extra='',submit='저장'){
  if(mobilePopupMode()){
   popupBaseHeight=popupViewport().height;popupField=null
   dialog.classList.add('mobilePopup');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','popupTitle')
-  lockMobilePopup();syncPopupViewport();dialog.show();syncPopupViewport()
+  lockMobilePopup();syncPopupViewport();dialog.show();syncPopupViewport();lockPopupHorizontalScroll()
   dialog.querySelector('.popupHeader button').focus({preventScroll:true})
   settlePopup()
  }else{syncPopupViewport();dialog.showModal();syncPopupViewport()}
