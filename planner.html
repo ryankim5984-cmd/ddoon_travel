@@ -251,9 +251,10 @@ function makeId(prefix){return prefix+'_'+crypto.randomUUID()}
 function fromOriginal(source,media={}){
 return source.trips.map(t=>{
  let a=t.planner||{},local=media[t.id]||{}
- let d={sourceId:t.id,title:t.name,begin:t.startDate,end:t.endDate,people:a.people||2,notes:t.notes||'',destination:t.destination||'',checks:a.checks,visited:a.visited||[],budgets:a.budgets||{},trash:a.trash||false,items:[],places:structuredClone(a.places||[]),album:local.album||[]}
+ let d={sourceId:t.id,title:t.name,begin:t.startDate,end:t.endDate,people:a.people||2,notes:t.notes||'',destination:t.destination||'',country:typeof a.country==='string'?a.country:'',checks:a.checks,visited:a.visited||[],budgets:a.budgets||{},trash:a.trash||false,items:[],places:structuredClone(a.places||[]),album:local.album||[]}
  let len=count(d)
- d.cities=Array.from({length:len},(_,i)=>a.cities?.[i]??t.destination??'')
+ // Preserve legacy cities when no dated city array exists; country is never a city default.
+ d.cities=Array.from({length:len},(_,i)=>Array.isArray(a.cities)?a.cities[i]??'':t.destination??'')
  let day=s=>Math.round((Date.parse(s)-Date.parse(d.begin))/86400000)
  let used=new Set(),next=1
  function number(id){if(!Number.isSafeInteger(id)||used.has(id)){while(used.has(next))next++;id=next++}used.add(id);return id}
@@ -281,8 +282,8 @@ function toOriginal(trips,base){
   let prev=base.trips.find(x=>x.id===t.sourceId),id=t.sourceId
   let docs={},seq=0
   media[id]={album:t.album,docs}
-  let planner={cities:t.cities,checks:t.checks,people:t.people,visited:t.visited,budgets:t.budgets,places:t.places,trash:!!t.trash}
-  data.trips.push({...prev,id,name:t.title,notes:t.notes,startDate:t.begin,endDate:t.end,destination:t.destination||[...new Set(t.cities)].filter(Boolean).join(' · '),createdAt:prev?.createdAt||now,updatedAt:prev?.updatedAt||now,planner})
+  let planner={cities:t.cities,country:typeof t.country==='string'?t.country:'',checks:t.checks,people:t.people,visited:t.visited,budgets:t.budgets,places:t.places,trash:!!t.trash}
+  data.trips.push({...prev,id,name:t.title,notes:t.notes,startDate:t.begin,endDate:t.end,destination:typeof t.destination==='string'?t.destination:prev?.destination??'',createdAt:prev?.createdAt||now,updatedAt:prev?.updatedAt||now,planner})
   for(let x of t.items)x.sourceId||=makeId(x.entry==='expense'?'exp':'item')
   for(let x of t.items){
    let expense=x.entry==='expense',pool=expense?base.expenses:base.items
@@ -404,11 +405,11 @@ render();window.scrollTo(0,0)
 function goHome(){home=true;tab=-1;render();window.scrollTo(0,0)}
 function archiveHome(){
 document.body.classList.remove('pinned');$('.sub').textContent='여행 아카이브';$('aside').hidden=true;$('aside').innerHTML='';$('#workspace').className='solo';$('nav').innerHTML=''
-view.innerHTML=`<div id="library"><div class="row"><h1>우리의 여행 <small>${trips.filter(t=>!t.trash).length}</small></h1><button class="primary push" onclick="tripForm()">＋ 새 여행</button></div><div class="filters">${labels.map((s,i)=>`<button class="${i===statusFilter?'current':''}" onclick="statusFilter=${i};render()">${s}</button>`).join('')}<input type="search" placeholder="여행명, 도시 검색" value="${esc(query)}" oninput="query=this.value;cards()"></div><div id="cards"></div></div>`
+view.innerHTML=`<div id="library"><div class="row"><h1>우리의 여행 <small>${trips.filter(t=>!t.trash).length}</small></h1><button class="primary push" onclick="tripForm()">＋ 새 여행</button></div><div class="filters">${labels.map((s,i)=>`<button class="${i===statusFilter?'current':''}" onclick="statusFilter=${i};render()">${s}</button>`).join('')}<input type="search" placeholder="여행명, 국가, 도시 검색" value="${esc(query)}" oninput="query=this.value;cards()"></div><div id="cards"></div></div>`
 cards()
 }
 function cards(){
-let list=trips.filter(t=>(statusFilter===4?t.trash:!t.trash&&(!statusFilter||phase(t)===statusFilter))&&[t.title,...t.cities].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>b.begin.localeCompare(a.begin))
+let list=trips.filter(t=>(statusFilter===4?t.trash:!t.trash&&(!statusFilter||phase(t)===statusFilter))&&[t.title,t.country||'',...t.cities].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>b.begin.localeCompare(a.begin))
 $('#cards').innerHTML=list.map(t=>{
 let i=trips.indexOf(t),photo=t.album[0],names=[...new Set(t.cities.flatMap(x=>x.split('→').map(s=>s.trim())).filter(Boolean))]
 return `<article class="trip"><button class="openCard" onclick="openTrip(${i})"><div class="art tone${i%4}">${photo?'<img alt="" src="'+esc(photo.src)+'">':''}<span>${labels[phase(t)]}</span></div><div class="cardBody"><strong>${esc(t.title)}</strong><small>${period(t)} · ${count(t)===1?'당일':(count(t)-1)+'박 '+count(t)+'일'}</small><p>${esc(names.join(' · '))}</p></div></button><div class="cardFoot"><small>일정 ${t.items.filter(x=>x.entry!=='expense').length}　핀 ${t.places.length}　사진 ${t.album.length}</small>${t.trash?`<button class="push" onclick="toggleTrash(${i})">복원</button>`:`<button class="push" onclick="tripForm(${i})">편집</button><button onclick="tripForm(${i},true)">복제</button>`}</div></article>`
@@ -416,16 +417,15 @@ return `<article class="trip"><button class="openCard" onclick="openTrip(${i})">
 }
 function toggleTrash(i){let t=trips[i];if(!t.trash&&!confirm('이 여행을 휴지통으로 이동할까요?'))return;t.trash=!t.trash;dialog.close();statusFilter=0;query='';save();goHome()}
 function tripForm(i=-1,copy=false){
-let t=trips[i]||{title:'',begin:today(),end:today(),people:2,cities:[],items:[],places:[],notes:'',album:[]}
-popup(copy?'여행 복제':i<0?'새 여행':'여행 편집',field('title','여행명',t.title+(copy?' 복사본':''),'text','required maxlength="80" placeholder="여행 이름"')+'<div class="fields">'+field('begin','출발일',t.begin,'date','required')+field('end','종료일',t.end,'date','required')+field('people','인원',t.people,'number','required min="1" max="999"')+field('city','기본 도시',t.cities[0]||'','text','placeholder="도시명"')+'</div><details><summary>날짜별 도시</summary><div id="cityDays"></div></details>',f=>{
+let t=trips[i]||{title:'',begin:today(),end:today(),people:2,country:'',cities:[],items:[],places:[],notes:'',album:[]}
+popup(copy?'여행 복제':i<0?'새 여행':'여행 편집',field('title','여행명',t.title+(copy?' 복사본':''),'text','required maxlength="80" placeholder="여행 이름"')+'<div class="fields">'+field('begin','출발일',t.begin,'date','required')+field('end','종료일',t.end,'date','required')+field('people','인원',t.people,'number','required min="1" max="999"')+field('country','여행국가',t.country||'','text','placeholder="예: 이탈리아, 스페인" maxlength="120"')+'</div><details><summary>날짜별 도시</summary><div id="cityDays"></div></details>',f=>{
 let len=count(f)
 if(!f.title.trim()||!Number.isInteger(len)||len<1||len>366){alert('여행명과 기간을 확인하세요. 최대 366일입니다.');return false}
 if(t.items.some(x=>x.d>=len)||(!copy&&t.album.some(x=>x.d>=len))){alert('변경할 기간 밖의 일정이나 사진을 먼저 옮겨 주세요.');return false}
 let obj=copy?structuredClone(t):t
 if(copy){obj.items.forEach(x=>delete x.sourceId);delete obj.sourceId;obj.visited=[];obj.checks?.forEach(c=>c.done=false);obj.album=[];obj.notes='';obj.original=false;obj.items.forEach(x=>Object.assign(x,{docs:[],person:'',number:'',status:0,amount:'',pay:0,review:'',rating:0}))}
-let base=f.city.trim()
-obj.cities=Array.from({length:len},(_,j)=>{let v=f['c'+j]??t.cities[j];return !v||v===t.cities[0]&&base!==t.cities[0]?base:v})
-Object.assign(obj,{title:f.title.trim(),begin:f.begin,end:f.end,people:+f.people})
+obj.cities=Array.from({length:len},(_,j)=>f['c'+j]??t.cities[j]??'')
+Object.assign(obj,{title:f.title.trim(),begin:f.begin,end:f.end,people:+f.people,country:String(f.country??'').trim()})
 if(copy||i<0)trips.push(obj)
 query='';statusFilter=0;save()
 if(copy||i<0||!home)openTrip(trips.indexOf(obj))
@@ -702,6 +702,7 @@ if(!/^\d{4}-\d{2}-\d{2}$/.test(data.begin)||!/^\d{4}-\d{2}-\d{2}$/.test(data.end
 if(data.visited&&(!Array.isArray(data.visited)||!data.visited.every(p=>typeof p.country==='string'&&typeof p.city==='string'&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=85&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180)))throw Error()
 if(data.checks&&(!Array.isArray(data.checks)||!data.checks.every(c=>typeof c.name==='string')))throw Error()
 if(data.budgets&&typeof data.budgets!=='object')throw Error()
+if(data.country!==undefined&&typeof data.country!=='string')throw Error()
 if(!Array.isArray(data.places)||!data.places.every(p=>Number.isSafeInteger(p.id)&&typeof p.name==='string'&&Number.isFinite(p.lat)&&Number.isFinite(p.lng))||!Array.isArray(data.cities)||data.cities.length!==count(data)||!data.cities.every(v=>typeof v==='string')||typeof data.notes!=='string'||!Array.isArray(data.items)||!data.items.every(x=>(!x.docs||Array.isArray(x.docs)&&x.docs.every(validDoc))&&Number.isSafeInteger(x.id)&&int(x.cat,6)&&int(x.status,4)&&int(x.d,count(data)-1)&&int(x.nights,99)&&curr.includes(x.currency)&&Number.isFinite(+x.amount)&&typeof x.title==='string'&&(x.a===null&&x.b===null||int(x.a,1439)&&int(x.b,2879)&&x.b>x.a)))throw Error()
 }
 if(confirm(imported.length+'개 여행을 목록에 추가할까요?')){trips.push(...imported);query='';statusFilter=0;save();dialog.close();goHome()}}catch{alert('뚠커플 여행 백업 파일을 확인해 주세요.')}e.target.value=''}
@@ -1063,7 +1064,7 @@ if(!Array.isArray(t.checks)){
  }
  if(t.checks.length)t.notes=rest.join('\n').trim()
 }
-t.budgets??={};t.visited??=[]
+t.budgets??={};t.visited??=[];t.country??=''
 }
 function checklist(){
 let n=db.checks.length,k=db.checks.filter(c=>c.done).length
