@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#f3efe7" />
-  <title>뚠커플의 여행 아카이브</title>
-  <link rel="prefetch" href="./planner.html?v=20261226-independent-country1">
+  <title>뚠쀼여행</title>
+  <link rel="prefetch" href="./planner.html?v=20261227-ddoonbbu-brand1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root{
@@ -334,16 +334,15 @@
 <section id="plannerBoot"><div class="plannerBootCard"><div class="plannerSpinner" aria-hidden="true"></div><p id="plannerBootStatus" role="status">불러오는 중…</p><div class="inline-row" id="plannerBootActions" hidden><button class="btn" type="button" id="plannerRetry">다시 시도</button><button class="btn" type="button" id="plannerAccount">계정</button></div></div></section>
 <section class="auth-gate hidden" id="authGate">
   <div class="auth-card">
-    <div class="eyebrow">JOURNEY ARCHIVE</div>
-    <h1>뚠커플의 여행 아카이브</h1>
-    <p>로그인하면 여행·일정·경비·사진을 여러 기기에서 동기화하고, 배우자와 같은 아카이브를 함께 사용할 수 있습니다.</p>
+    <h1>뚠쀼여행</h1>
+    <p>로그인하면 여행·일정·경비·사진을 여러 기기에서 동기화하고, 배우자와 함께 여행 기록을 관리할 수 있습니다.</p>
     <button class="btn primary" id="authGateLoginBtn" type="button" style="width:100%">로그인 / 회원가입</button>
   </div>
 </section>
 <section class="home-view" id="homeView">
   <div class="home-inner">
     <header class="home-header">
-      <div class="home-brand"><small>Journey Archive</small>뚠커플의 여행 아카이브</div>
+      <div class="home-brand">뚠쀼여행</div>
       <div class="home-actions">
         <span class="sync-pill" id="homeSyncStatus"><span class="sync-dot"></span><span class="sync-text">로컬 저장</span></span>
         <button class="btn account-btn" id="homeAccountBtn" type="button">계정</button>
@@ -363,7 +362,7 @@
 <div class="app hidden" id="detailView">
   <main class="content">
     <header>
-      <button class="brand brand-button" id="homeBtn" type="button"><small>Journey Archive</small>뚠커플의 여행 아카이브</button>
+      <button class="brand brand-button" id="homeBtn" type="button">뚠쀼여행</button>
       <div class="header-actions">
         <span class="sync-pill" id="detailSyncStatus"><span class="sync-dot"></span><span class="sync-text">로컬 저장</span></span>
         <button class="btn ghost" id="homeBtn2">홈</button>
@@ -615,7 +614,7 @@
     <div class="account-panel">
       <div class="account-box"><small>로그인 계정</small><strong id="accountEmail">로컬 모드</strong></div>
       <div class="account-box"><small>동기화 상태</small><strong id="accountSyncText">로컬 저장</strong><div class="cloud-note" id="accountSyncDetail">현재 데이터는 이 브라우저에 저장됩니다.</div></div>
-      <div class="account-box" id="spaceBox"><small>함께 쓰는 아카이브</small><strong id="spaceName">연결 안 됨</strong><div class="inline-row" style="margin-top:9px"><input id="inviteCodeDisplay" readonly placeholder="초대코드"><button class="btn small" id="copyInviteBtn" type="button">복사</button></div><div class="cloud-note">배우자가 별도 계정으로 로그인한 뒤 이 코드를 입력하면 같은 여행 기록을 함께 사용할 수 있습니다.</div></div>
+      <div class="account-box" id="spaceBox"><small>함께 쓰는 여행 기록</small><strong id="spaceName">연결 안 됨</strong><div class="inline-row" style="margin-top:9px"><input id="inviteCodeDisplay" readonly placeholder="초대코드"><button class="btn small" id="copyInviteBtn" type="button">복사</button></div><div class="cloud-note">배우자가 별도 계정으로 로그인한 뒤 이 코드를 입력하면 같은 여행 기록을 함께 사용할 수 있습니다.</div></div>
       <div class="account-box"><small>초대코드로 참여</small><div class="inline-row"><input id="joinCodeInput" maxlength="16" placeholder="초대코드 입력"><button class="btn" id="joinSpaceBtn" type="button">참여</button></div></div>
       <div class="inline-row"><button class="btn" id="pushLocalBtn" type="button">로컬 기록 업로드</button><button class="btn" id="pullCloudBtn" type="button">클라우드 새로고침</button><button class="btn danger" id="logoutBtn" type="button">로그아웃</button></div>
     </div></div>
@@ -900,7 +899,7 @@
       const stored=localStorage.getItem(ACTIVE_SPACE_KEY);let membership=null;
       if(stored){const {data}=await client.from('travel_space_members').select('space_id,role').eq('user_id',userId).eq('space_id',stored).maybeSingle();guard();membership=data||null;}
       if(!membership){const {data,error}=await client.from('travel_space_members').select('space_id,role,created_at').eq('user_id',userId).order('created_at',{ascending:true}).limit(1);guard();if(error)throw error;membership=data?.[0]||null;}
-      if(!membership){const {data,error}=await client.rpc('create_travel_space',{p_name:'뚠커플의 여행 아카이브'});guard();if(error)throw error;membership={space_id:data};}
+      if(!membership){const {data,error}=await client.rpc('create_travel_space',{p_name:'뚠쀼여행'});guard();if(error)throw error;membership={space_id:data};}
       const spaceId=membership.space_id;
       // Once membership is verified, metadata and archive payload are independent reads.
       const [spaceReply,archiveReply]=await Promise.all([
@@ -958,7 +957,7 @@
   async function cloudPullArchive(){if(!isCloudReady())return;setSyncUI('syncing');const {data,error}=await cloud.client.from('travel_archives').select('payload,updated_at').eq('space_id',cloud.spaceId).single();if(error){setSyncUI('error',error.message);throw error;}if(data?.payload)applyCloudPayload(data.payload);setLocalDirty(false);cloud.lastPushed=stableSerialize(cloudPayload());cloud.lastSyncAt=data.updated_at||new Date().toISOString();await queuePhotoSync();setSyncUI('synced');toast('클라우드 기록을 새로 불러왔습니다.');}
   function teardownRealtime(){if(!cloud.client)return;if(cloud.channel){cloud.client.removeChannel(cloud.channel);cloud.channel=null;}if(cloud.photoChannel){cloud.client.removeChannel(cloud.photoChannel);cloud.photoChannel=null;}}
   function setupRealtime(){teardownRealtime();if(!isCloudReady())return;cloud.channel=cloud.client.channel(`travel-archive-${cloud.spaceId}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'travel_archives',filter:`space_id=eq.${cloud.spaceId}`},payload=>{if(cloud.syncing||isLocalDirty())return;const remote=payload.new?.payload;if(!remote)return;const serialized=stableSerialize(remote);if(serialized===cloud.lastPushed)return;applyCloudPayload(remote);cloud.lastPushed=serialized;cloud.lastSyncAt=payload.new?.updated_at||new Date().toISOString();setSyncUI('synced','다른 기기의 변경사항을 반영했습니다.');toast('다른 기기의 변경사항을 반영했습니다.');}).subscribe();cloud.photoChannel=cloud.client.channel(`travel-photos-${cloud.spaceId}`).on('postgres_changes',{event:'*',schema:'public',table:'travel_photos',filter:`space_id=eq.${cloud.spaceId}`},()=>queuePhotoSync().catch(err=>console.warn('Photo sync:',err.message||err))).subscribe();}
-  async function joinSpaceByCode(code){if(!cloud.user||!code.trim())return;const {data,error}=await cloud.client.rpc('join_travel_space',{p_invite_code:code.trim().toUpperCase()});if(error)throw error;cloud.spaceId=data;localStorage.setItem(ACTIVE_SPACE_KEY,data);coreEpoch++;cloud.booting=null;cloud.ready=false;cloud.plannerReady=false;teardownRealtime();notifyPlanner();await bootCloudForUser();closeModal('accountModal');toast('공유 아카이브에 참여했습니다.');}
+  async function joinSpaceByCode(code){if(!cloud.user||!code.trim())return;const {data,error}=await cloud.client.rpc('join_travel_space',{p_invite_code:code.trim().toUpperCase()});if(error)throw error;cloud.spaceId=data;localStorage.setItem(ACTIVE_SPACE_KEY,data);coreEpoch++;cloud.booting=null;cloud.ready=false;cloud.plannerReady=false;teardownRealtime();notifyPlanner();await bootCloudForUser();closeModal('accountModal');toast('공유 여행 기록에 참여했습니다.');}
 
   function renderAll(){/* Legacy DOM is intentionally not rendered. The planner owns the archive UI. */}
 
@@ -1011,7 +1010,7 @@
       $('#tripKicker').textContent='OUR NEXT JOURNEY'; $('#tripTitle').textContent='첫 여행을 만들어보세요'; $('#tripMeta').innerHTML='<span>여행 일정과 사진, 비용을 한곳에 기록합니다.</span>';
       $('#summarySchedule').textContent='0개 장소'; $('#summaryPhotos').textContent='0장'; $('#summaryExpense').textContent='기록 없음'; return;
     }
-    $('#tripKicker').textContent='JOURNEY ARCHIVE'; $('#tripTitle').textContent=t.name;
+    $('#tripKicker').textContent=''; $('#tripTitle').textContent=t.name;
     $('#tripMeta').innerHTML=`<span>${escapeHtml(fmtPeriod(t.startDate,t.endDate))}</span><span>${escapeHtml(t.destination||'여행지 미입력')}</span>`;
     $('#summarySchedule').textContent=`${tripScheduleItems().length}개 장소`;
     const photos=await photoDB.getByTrip(t.id); $('#summaryPhotos').textContent=`${photos.length}장`;
@@ -1652,8 +1651,8 @@
       if(scope!==nextScope){if(frame)detach();scope=nextScope;last='';rev++;}
       if($('#authModal')?.classList.contains('open')||frame){updateBoot();return;}
       frame=document.createElement('iframe');
-      frame.title='뚠커플 여행 플래너';frame.style='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#f8f9fc;visibility:hidden';
-      frame.src='./planner.html?v=20261226-independent-country1';
+      frame.title='뚠쀼여행';frame.style='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#f8f9fc;visibility:hidden';
+      frame.src='./planner.html?v=20261227-ddoonbbu-brand1';
       document.body.append(frame);updateBoot();
     }
     function stamp(){
